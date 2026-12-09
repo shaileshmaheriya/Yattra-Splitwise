@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13233f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yaatra Split">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Yaatra Split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: sticky trip header, tab bar, one centered column of cards (max 880px). Ink-blue + marigold accent. */
+:root{
+  --bg:#f2f5f8;--card:#ffffff;--ink:#13233f;--muted:#5d6b82;--line:#dde4ec;
+  --accent:#e8830c;--accent-ink:#ffffff;--good:#0f7a5c;--bad:#c0392b;--soft:#fff3e0;
+  --f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--f-body:'DM Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1626;--card:#16213a;--ink:#e8eef8;--muted:#9aa9c2;--line:#27355a;
+  --accent:#f59f2e;--accent-ink:#1a1204;--good:#3ccf9e;--bad:#ff7b6b;--soft:#2b2414;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0e1626;--card:#16213a;--ink:#e8eef8;--muted:#9aa9c2;--line:#27355a;
+  --accent:#f59f2e;--accent-ink:#1a1204;--good:#3ccf9e;--bad:#ff7b6b;--soft:#2b2414;color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) header{background:#0a1120}}
+:root[data-theme="dark"] header{background:#0a1120}
+.hd{max-width:880px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+.hd-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hd h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.hd .sub{font-size:13px;opacity:.75}
+.hedit{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding-bottom:10px}
+.hedit[hidden]{display:none}
+.hedit label{color:#fff;font-size:12px;display:flex;flex-direction:column;gap:4px;flex:1;min-width:150px}
+.hedit label.wide{flex:2;min-width:220px}
+.hd .tot{text-align:right}
+.hd .tot b{font-family:var(--f-display);font-size:22px;display:block}
+.hd .tot span{font-size:12px;opacity:.75}
+nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:#fff;opacity:.7;padding:10px 14px;cursor:pointer;white-space:nowrap;font-weight:500}
+nav button[aria-selected="true"]{opacity:1;border-bottom-color:var(--accent);font-weight:700}
+nav button:hover{opacity:1}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:880px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:18px}
+.card h3{font-size:15px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500;min-width:0}
+input,select,textarea{background:#ffffff;color:#13233f;color-scheme:light;border:1px solid #b4c0d0;border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input::placeholder,textarea::placeholder{color:#66758c;opacity:1}
+input:disabled{background:#e8edf4;color:#66758c}
+input[readonly],textarea[readonly]{background:#f0f3f8}
+select option{color:#13233f;background:#ffffff}
+textarea{resize:vertical;min-height:90px;font-size:12px;font-family:ui-monospace,Menlo,monospace}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.07)}
+.note{font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .l{min-width:0;display:flex;flex-direction:column;gap:2px}
+.item .l b{overflow-wrap:anywhere}
+.item .r{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.day{font-family:var(--f-display);font-weight:700;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-top:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;background:var(--bg);border:0;padding:8px 6px;cursor:pointer;font-weight:500;font-size:13px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.part{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.part label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.part input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.over i{background:var(--bad)}
+.owe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.arrow{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.empty{color:var(--muted);padding:10px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;text-align:right;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted);font-weight:500;border-top:0}
+.scroll{overflow-x:auto}
+</style>
+
+<header>
+  <div class="hd">
+    <div class="hd-top">
+      <div><h1 id="hTitle">Trip</h1><div class="sub" id="hSub"></div><div class="row" style="margin-top:8px;gap:8px"><button class="btn alt sm" data-act="headedit" id="hEditBtn" style="color:#fff;border-color:rgba(255,255,255,.4)">Edit trip details</button><button class="btn sm" data-act="pdf" id="hPdfBtn">Download PDF</button></div></div>
+      <div class="tot"><b class="num" id="hTotal"></b><span id="hPer"></span></div>
+    </div>
+    <div class="hedit" id="hEdit" hidden></div>
+    <nav role="tablist" id="tabs"></nav>
+  </div>
+</header>
+<main id="view"></main>
+<div id="toast" class="toast" hidden></div>
+
+<script src="jspdf.umd.min.js"></script>
+<script>
+(function(){
+'use strict';
+var KEY='yaatra-split.v1';
+var CATS=['Stay','Food','Transport','Fuel & toll','Activities','Tickets','Shopping','Other'];
+var TABS=[['exp','Expenses'],['bal','Balances'],['plan','Itinerary'],['bud','Budget'],['pack','Packing'],['trips','My trips'],['trip','Trip & backup']];
+var PACK=['Government ID (Aadhaar / DL)','Power bank','Phone charger and cable','Medicines and ORS sachets','Sunscreen and sunglasses','Warm layers (for hills)','Raincoat or poncho','Water bottle','Cash for places with no UPI','Offline maps downloaded','Toiletries','Hotel and train bookings (screenshots)'];
+function uniqueName(){
+  var abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<4;i++)c+=abc.charAt(Math.floor(Math.random()*abc.length));
+  return 'Trip '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' #'+c;
+}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function $(s){return document.querySelector(s)}
+function money(p){var r=p/100;var whole=Math.abs(r-Math.round(r))<0.005;return (r<0?'-':'')+'₹'+Math.abs(r).toLocaleString('en-IN',{minimumFractionDigits:whole?0:2,maximumFractionDigits:2})}
+function toPaise(v){var n=parseFloat(v);return isFinite(n)?Math.round(n*100):0}
+function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fdate(s,o){if(!s)return '';var d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-IN',o||{day:'numeric',month:'short'})}
+function addDays(s,n){var d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+/* ---------- state ---------- */
+function sample(){
+  var a=uid(),b=uid(),c=uid(),d=uid();
+  function ex(desc,amt,cat,date,payer,ids){var sh={};var n=ids.length,base=Math.floor(amt/n),r=amt-base*n;ids.forEach(function(i,k){sh[i]=base+(k<r?1:0)});var raw={};ids.forEach(function(i){raw[i]='1'});return{id:uid(),desc:desc,amt:amt,cat:cat,date:date,payer:payer,type:'equal',raw:raw,shares:sh}}
+  var all=[a,b,c,d];
+  return{sample:true,
+    trip:{name:uniqueName(),dest:'Manali, Himachal Pradesh',start:'2026-12-20',end:'2026-12-24',budget:6000000},
+    members:[{id:a,name:'Rohan'},{id:b,name:'Aditi'},{id:c,name:'Karan'},{id:d,name:'Meera'}],
+    expenses:[
+      ex('Delhi to Manali Volvo tickets',1120000,'Transport','2026-12-20',a,all),
+      ex('Homestay, 4 nights',2400000,'Stay','2026-12-20',b,all),
+      ex('Dhaba lunch at Kullu',184000,'Food','2026-12-21',c,all),
+      ex('Solang Valley snow activities',320000,'Activities','2026-12-22',d,[a,b,d]),
+      ex('Cab to Atal Tunnel and back',450000,'Transport','2026-12-22',a,all),
+      ex('Cafe 1947 dinner',276000,'Food','2026-12-23',b,all)],
+    settlements:[],
+    itinerary:[
+      {id:uid(),day:1,time:'18:00',title:'Board Volvo from Delhi',place:'Kashmere Gate',cost:0,note:'Overnight journey'},
+      {id:uid(),day:2,time:'09:00',title:'Check in and local walk',place:'Old Manali',cost:0,note:''},
+      {id:uid(),day:3,time:'10:00',title:'Snow activities',place:'Solang Valley',cost:320000,note:'Book ropeway early'},
+      {id:uid(),day:4,time:'08:30',title:'Atal Tunnel and Sissu',place:'Lahaul',cost:450000,note:'Carry ID, warm clothes'},
+      {id:uid(),day:5,time:'11:00',title:'Return to Delhi',place:'Manali bus stand',cost:1120000,note:''}],
+    packing:PACK.map(function(t,i){return{id:uid(),text:t,done:i<2}})};
+}
+function blank(){return{sample:false,trip:{name:uniqueName(),dest:'',start:today(),end:addDays(today(),4),budget:0},members:[],expenses:[],settlements:[],itinerary:[],packing:PACK.map(function(t){return{id:uid(),text:t,done:false}})}}
+var KEY2='yaatra-split.v2',DB=null,S=null;
+try{var r2=localStorage.getItem(KEY2);if(r2)DB=JSON.parse(r2)}catch(e){DB=null}
+if(DB&&DB.trips&&DB.cur&&DB.trips[DB.cur]&&DB.trips[DB.cur].trip){S=DB.trips[DB.cur]}
+else{var old=null;try{var r1=localStorage.getItem(KEY);old=r1?JSON.parse(r1):null}catch(e){old=null}
+  S=old&&old.trip?old:blank();DB={cur:'',trips:{}}}
+if(!S.tid)S.tid=uid();DB.cur=S.tid;DB.trips[S.tid]=S;
+if(S.trip.name==='Manali Winter Escape'||S.trip.name==='New trip')S.trip.name=uniqueName();
+function save(){S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB))}catch(e){}}
+function addTrip(t){t.tid=t.tid||uid();DB.trips[t.tid]=t;DB.cur=t.tid;S=t}
+function resetUi(){draft=null;planDraft=null;planOpen=false;filterCat='';filterPerson='';armed=''}
+var tab='exp',filterCat='',filterPerson='',draft=null,planDraft=null,planOpen=false,armed='';
+function toast(m){var t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2600)}
+function name(id){var m=S.members.filter(function(x){return x.id===id})[0];return m?m.name:'Removed'}
+
+/* ---------- money maths (all in paise) ---------- */
+function alloc(total,ids,w){
+  var W=0,out={},used=0,rem=[];ids.forEach(function(i){W+=w[i]});
+  if(!W){ids.forEach(function(i){out[i]=0});return out}
+  ids.forEach(function(i){var r=total*w[i]/W,f=Math.floor(r);out[i]=f;used+=f;rem.push([i,r-f])});
+  rem.sort(function(a,b){return b[1]-a[1]});
+  for(var k=0,left=total-used;left>0&&k<rem.length;k++,left--)out[rem[k][0]]++;
+  return out;
+}
+function nets(){
+  var n={};S.members.forEach(function(m){n[m.id]=0});
+  S.expenses.forEach(function(e){n[e.payer]=(n[e.payer]||0)+e.amt;for(var k in e.shares)n[k]=(n[k]||0)-e.shares[k]});
+  S.settlements.forEach(function(s){n[s.from]=(n[s.from]||0)+s.amt;n[s.to]=(n[s.to]||0)-s.amt});
+  return n;
+}
+function plan(n){
+  var c=[],d=[],r=[],i=0,j=0;
+  for(var k in n){if(n[k]>0)c.push([k,n[k]]);else if(n[k]<0)d.push([k,-n[k]])}
+  c.sort(function(a,b){return b[1]-a[1]});d.sort(function(a,b){return b[1]-a[1]});
+  while(i<c.length&&j<d.length){var x=Math.min(c[i][1],d[j][1]);r.push({from:d[j][0],to:c[i][0],amt:x});c[i][1]-=x;d[j][1]-=x;if(!c[i][1])i++;if(!d[j][1])j++}
+  return r;
+}
+function total(){return S.expenses.reduce(function(a,e){return a+e.amt},0)}
+function days(){if(!S.trip.start||!S.trip.end)return 1;var n=Math.round((new Date(S.trip.end+'T00:00:00')-new Date(S.trip.start+'T00:00:00'))/864e5)+1;return Math.max(1,n)}
+
+/* ---------- header and tabs ---------- */
+/* ---------- PDF report ---------- */
+var dl=null;
+try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(function(d){dl=d}).catch(function(){})}catch(e){}
+function rs(p){var r=Math.abs(p)/100;return (p<0?'-':'')+'Rs. '+r.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fileName(){return ((S.trip.name||'Trip').replace(/[^A-Za-z0-9 _.\-]/g,'').trim()||'Trip')+' expense report'}
+function buildPdf(){
+  var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  var doc=new J({unit:'mm',format:'a4'}),W=210,M=14,R=W-M,y=M,LH=6;
+  function need(h){if(y+h>284){doc.addPage();y=M}}
+  function put(t,x,o){doc.text(String(t),x,y,o||{})}
+  function clip(t,w){return doc.splitTextToSize(String(t),w)[0]||''}
+  function heading(t){need(16);y+=5;doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(19,35,63);put(t,M);y+=2;doc.setDrawColor(200,208,220);doc.line(M,y,R,y);y+=6;doc.setTextColor(30)}
+  function row(cols,bold){need(LH);doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(9.5);cols.forEach(function(c){put(c[1]===undefined?'':c[0],c[1],{align:c[2]||'left'})});y+=LH}
+  function line(t,size,color){need(LH);doc.setFont('helvetica','normal');doc.setFontSize(size||10);doc.setTextColor(color||30);put(t,M);y+=LH;doc.setTextColor(30)}
+  function small(t){need(5);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(120);put(clip(t,R-M-20),M+20);y+=4.5;doc.setTextColor(30)}
+  var n=nets(),p=plan(n),t=total(),paid={},share={};
+  S.members.forEach(function(m){paid[m.id]=0;share[m.id]=0});
+  S.expenses.forEach(function(e){paid[e.payer]=(paid[e.payer]||0)+e.amt;for(var k in e.shares)share[k]=(share[k]||0)+e.shares[k]});
+  doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(19,35,63);put(clip(S.trip.name||'Trip',W-2*M),M);y+=8;
+  var sub=[];if(S.trip.dest)sub.push(S.trip.dest);if(S.trip.start)sub.push(fdate(S.trip.start,{day:'numeric',month:'short',year:'numeric'})+' to '+fdate(S.trip.end,{day:'numeric',month:'short',year:'numeric'}));sub.push(S.members.length+' travellers');
+  line(sub.join('   |   '),10,100);
+  line('Report made on '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),9,130);
+  heading('Summary');
+  line('Total spent: '+rs(t),11);
+  if(S.members.length)line('Average per person: '+rs(Math.round(t/S.members.length)),10);
+  if(S.members.length)line('Travellers: '+S.members.map(function(m){return m.name}).join(', '),10);
+  if(S.trip.budget)line('Budget: '+rs(S.trip.budget)+'   |   '+(t>S.trip.budget?rs(t-S.trip.budget)+' over':rs(S.trip.budget-t)+' left'),10);
+  heading('Who pays whom');
+  if(!p.length)line('All settled. Nobody owes anything.',10);
+  p.forEach(function(x){line(name(x.from)+' pays '+name(x.to)+'   '+rs(x.amt),10)});
+  heading('Each person');
+  row([['Name',M],['Paid',100,'right'],['Share',140,'right'],['Balance',R,'right']],true);
+  S.members.forEach(function(m){var v=n[m.id]||0;row([[clip(m.name,60),M],[rs(paid[m.id]),100,'right'],[rs(share[m.id]),140,'right'],[(v>0?'gets ':v<0?'owes ':'')+rs(Math.abs(v)),R,'right']])});
+  if(S.settlements.length){heading('Payments already made');S.settlements.forEach(function(x){line(fdate(x.date)+'   '+name(x.from)+' paid '+name(x.to)+'   '+rs(x.amt),10)})}
+  heading('All expenses');
+  row([['Date',M],['Description',M+20],['Category',M+90],['Paid by',M+120],['Amount',R,'right']],true);
+  S.expenses.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}).forEach(function(e){
+    row([[fdate(e.date),M],[clip(e.desc,66),M+20],[e.cat,M+90],[clip(name(e.payer),30),M+120],[rs(e.amt),R,'right']]);
+    var ids=Object.keys(e.shares);
+    if(e.type==='items'&&e.items){e.items.forEach(function(it){var a=toPaise(it.amt);if(a>0)small('Item: '+(it.name||'item')+' '+rs(a)+' - '+S.members.filter(function(m){return it.who[m.id]}).map(function(m){return m.name}).join(', '))});if(e.extra&&toPaise(e.extra)>0)small('Tax, tip or service charge '+rs(toPaise(e.extra))+' shared in proportion')}
+    if(ids.length!==S.members.length)small('Split: '+ids.map(function(i){return name(i)+' '+rs(e.shares[i])}).join(', '));
+  });
+  if(!S.expenses.length)line('No expenses recorded.',10,120);
+  var by={};S.expenses.forEach(function(e){by[e.cat]=(by[e.cat]||0)+e.amt});
+  if(t){heading('By category');CATS.forEach(function(c){if(by[c])row([[c,M],[rs(by[c]),120,'right'],[Math.round(by[c]*100/t)+'%',R,'right']])})}
+  if(t){var dayTot={};S.expenses.forEach(function(e){dayTot[e.date]=(dayTot[e.date]||0)+e.amt});heading('Spend per day');Object.keys(dayTot).sort().forEach(function(k){row([[fdate(k,{weekday:'short',day:'numeric',month:'short'}),M],[rs(dayTot[k]),R,'right']])})}
+  if(S.expenses.length&&S.members.length){heading('Individual breakdown (each person\'s share)');S.members.forEach(function(m){var mine=S.expenses.filter(function(e){return m.id in e.shares}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});need(14);y+=2;row([[m.name+(mine.length?'':' - no expenses'),M],[mine.length?rs(share[m.id]):'',R,'right']],true);mine.forEach(function(e){row([[fdate(e.date),M+4],[clip(e.desc+(Object.keys(e.shares).length===1?' (personal)':''),100),M+24],[rs(e.shares[m.id]),R,'right']])})})}
+  if(S.itinerary.length){
+    heading('Itinerary');var mx=S.itinerary.reduce(function(a,x){return Math.max(a,x.day)},1);
+    for(var d=1;d<=mx;d++){var items=S.itinerary.filter(function(x){return x.day===d}).sort(function(a,b){return a.time<b.time?-1:a.time>b.time?1:0});if(!items.length)continue;
+      need(14);doc.setFont('helvetica','bold');doc.setFontSize(10);put('Day '+d+(S.trip.start?' - '+fdate(addDays(S.trip.start,d-1),{weekday:'short',day:'numeric',month:'short'}):''),M);y+=LH;
+      items.forEach(function(x){row([[x.time||'',M+3],[clip(x.title+(x.place?' ('+x.place+')':''),110),M+20],[x.cost?rs(x.cost):'',R,'right']])})}
+  }
+  if(S.packing.length){heading('Packing checklist');for(var q=0;q<S.packing.length;q+=2){need(LH);doc.setFont('helvetica','normal');doc.setFontSize(9.5);var a1=S.packing[q],b1=S.packing[q+1];put((a1.done?'[x] ':'[  ] ')+clip(a1.text,80),M);if(b1)put((b1.done?'[x] ':'[  ] ')+clip(b1.text,80),M+95);y+=LH}}
+  var pages=doc.getNumberOfPages();
+  for(var i=1;i<=pages;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140);doc.text('Page '+i+' of '+pages,R,292,{align:'right'});doc.text('Yaatra Split',M,292)}
+  return doc;
+}
+function downloadPdf(){
+  var doc;try{doc=buildPdf()}catch(e){doc=null}
+  if(!doc){toast('Could not build the PDF. Check your connection and try again.');return}
+  var blob=doc.output('blob'),fn=fileName()+'.pdf';
+  if(dl){dl.save({filename:fn,data:blob}).then(function(){toast('PDF saved.')},function(){toast('Download was cancelled or blocked.')});return}
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('PDF downloading.')}catch(e){toast('This view cannot download files.')}
+}
+function toggleHeadEdit(){
+  var box=$('#hEdit'),btn=$('#hEditBtn');
+  if(!box.hidden){box.hidden=true;btn.textContent='Edit trip details';return}
+  box.innerHTML='<label class="wide">Trip title<input id="heName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><label class="wide">Destination<input id="heDest" value="'+esc(S.trip.dest)+'" placeholder="For example: Mount Abu, Rajasthan"></label><label>Start<input id="heStart" type="date" value="'+esc(S.trip.start)+'"></label><label>End<input id="heEnd" type="date" value="'+esc(S.trip.end)+'"></label><button class="btn" data-act="headdone">Done</button>';
+  box.hidden=false;btn.textContent='Close editor';$('#heName').focus();
+}
+function renderHead(){
+  $('#hTitle').textContent=S.trip.name||'Trip';
+  var bits=[];if(S.trip.dest)bits.push(S.trip.dest);if(S.trip.start)bits.push(fdate(S.trip.start)+' to '+fdate(S.trip.end,{day:'numeric',month:'short',year:'numeric'}));bits.push(S.members.length+' travellers');
+  $('#hSub').textContent=bits.join('  ·  ');
+  $('#hTotal').textContent=money(total());
+  $('#hPer').textContent=S.members.length?money(Math.round(total()/S.members.length))+' per person on average':'Add travellers to begin';
+  $('#tabs').innerHTML=TABS.map(function(t){return '<button role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
+}
+function sampleBanner(){
+  if(S.sample)return '<div class="banner"><span>You are looking at a sample Manali trip. Try everything, then start your own.</span><button class="btn sm" data-act="newtrip">Start my own trip</button></div>';
+  if(!S.members.length&&!S.expenses.length&&Object.keys(DB.trips).length<=1)return '<div class="banner"><span>Already made a trip in another version? Copy its trip code there, then paste it under My trips here.</span><button class="btn sm" data-tab="trips">Bring in my trip</button></div>';
+  return '';
+}
+
+/* ---------- expenses ---------- */
+function newDraft(e){
+  var d={id:e?e.id:'',desc:e?e.desc:'',amt:e?String(e.amt/100):'',cat:e?e.cat:'Food',date:e?e.date:today(),payer:e?e.payer:(S.members[0]&&S.members[0].id)||'',type:e?e.type:'equal',sel:{},vals:{},items:e&&e.items?JSON.parse(JSON.stringify(e.items)):[],extra:e&&e.extra?String(e.extra/100):''};
+  S.members.forEach(function(m){d.sel[m.id]=e?(m.id in e.shares):true;d.vals[m.id]=e&&e.raw&&e.raw[m.id]!=null?String(e.raw[m.id]):(d.type==='shares'?'1':'')});
+  return d;
+}
+function formHtml(){
+  var d=draft;
+  var h='<div class="card" id="expForm"><h2>'+(d.id?'Edit expense':'Add expense')+'</h2>';
+  h+='<div class="grid"><label class="f">What was it for<input id="fDesc" value="'+esc(d.desc)+'" placeholder="Dinner, cab, tickets"></label>';
+  h+='<label class="f">Amount (₹)<input id="fAmt" inputmode="decimal" value="'+esc(d.amt)+'" placeholder="0"'+(d.type==='items'?' readonly':'')+'></label>';
+  h+='<label class="f">Category<select id="fCat">'+CATS.map(function(c){return '<option'+(c===d.cat?' selected':'')+'>'+c+'</option>'}).join('')+'</select></label>';
+  h+='<label class="f">Date<input id="fDate" type="date" value="'+esc(d.date)+'"></label>';
+  h+='<label class="f">Paid by<select id="fPayer">'+S.members.map(function(m){return '<option value="'+m.id+'"'+(m.id===d.payer?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')+'</select></label></div>';
+  h+='<div class="seg" role="group" aria-label="How to split">';
+  [['equal','Equally'],['items','Item-wise'],['exact','Exact ₹'],['percent','Percent'],['shares','Shares']].forEach(function(t){h+='<button type="button" data-split="'+t[0]+'" aria-pressed="'+(d.type===t[0])+'">'+t[1]+'</button>'});
+  h+='</div>'+(d.type==='items'?'':'<div class="row sp"><span class="note">Who shared this? Untick anyone who did not take part.</span><span class="row" style="gap:6px"><button type="button" class="btn alt sm" data-selall="1">All</button><button type="button" class="btn alt sm" data-selall="0">None</button></span></div>')+'<div>'+(d.type==='items'?itemsHtml():'');
+  (d.type==='items'?[]:S.members).forEach(function(m){
+    h+='<div class="part"><label><input type="checkbox" data-sel="'+m.id+'"'+(d.sel[m.id]?' checked':'')+'> '+esc(m.name)+'</label>';
+    if(d.type==='equal')h+='<span class="note num" data-eq="'+m.id+'" style="text-align:right"></span>';
+    else h+='<input data-val="'+m.id+'" inputmode="decimal" value="'+esc(d.vals[m.id])+'" placeholder="'+(d.type==='exact'?'₹':d.type==='percent'?'%':'parts')+'"'+(d.sel[m.id]?'':' disabled')+'>';
+    h+='</div>';
+  });
+  h+='</div><div class="note" id="fCheck"></div>';
+  h+='<div class="row"><button class="btn" data-act="saveexp">'+(d.id?'Save changes':'Add expense')+'</button><button class="btn alt" data-act="cancelexp">Cancel</button></div></div>';
+  return h;
+}
+function itemsHtml(){
+  var d=draft,h='<div class="note">Add each dish or item with its price, then tick who had it. Shared items (like a starter) can have several people ticked.</div>';
+  d.items.forEach(function(it,ix){
+    h+='<div class="card" style="padding:12px;gap:8px;background:var(--bg)"><div class="row" style="flex-wrap:nowrap"><input data-iname="'+ix+'" value="'+esc(it.name)+'" placeholder="Item, e.g. Paneer tikka" style="flex:1"><input data-iamt="'+ix+'" inputmode="decimal" value="'+esc(it.amt)+'" placeholder="₹" style="width:100px"><button type="button" class="btn danger sm" data-delitem="'+ix+'" aria-label="Remove item">Remove</button></div><div class="row" style="gap:14px">';
+    S.members.forEach(function(m){h+='<label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" data-iwho="'+ix+':'+m.id+'"'+(it.who[m.id]?' checked':'')+' style="width:18px;height:18px;accent-color:var(--accent)">'+esc(m.name)+'</label>'});
+    h+='<button type="button" class="btn alt sm" data-itemall="'+ix+'">Everyone</button></div></div>';
+  });
+  h+='<div class="row"><button type="button" class="btn alt" data-act="additem">+ Add item</button></div><label class="f">Tax, tip or service charge (₹)<input id="fExtra" inputmode="decimal" value="'+esc(d.extra)+'" placeholder="0"></label><div class="note" id="fPer"></div>';
+  return h;
+}
+function isUsed(id){return S.expenses.some(function(e){return e.payer===id||id in e.shares})||S.settlements.some(function(s){return s.from===id||s.to===id})}
+function renderPeople(){
+  var h='<div class="card"><div class="row sp"><h2>Who is on this trip?</h2><span class="note">'+S.members.length+' people</span></div><div class="row"><input id="mNew" placeholder="Type a name, then press Add" style="flex:1"><button class="btn" data-act="addmember">Add</button></div>';
+  if(S.members.length){h+='<div class="row">';S.members.forEach(function(m){h+='<span class="tag" style="font-size:13px;padding:4px 10px">'+esc(m.name)+(isUsed(m.id)?'':'<button type="button" data-delmember="'+m.id+'" aria-label="Remove '+esc(m.name)+'" style="background:none;border:0;cursor:pointer;padding:0 0 0 8px;font-weight:700">×</button>')+'</span>'});h+='</div>'}
+  else h+='<div class="note">Add everyone’s name first. Then for each expense you choose who paid and who shared it.</div>';
+  return h+'</div>';
+}
+function splitCalc(){
+  var d=draft,ids=S.members.filter(function(m){return d.sel[m.id]}).map(function(m){return m.id}),amt=toPaise(d.amt),res={ok:false,msg:'',shares:{}};
+  if(d.type==='items'){
+    var per={},tot=0;S.members.forEach(function(m){per[m.id]=0});
+    d.items.forEach(function(it,ix){var a=toPaise(it.amt);if(a<=0)return;tot+=a;
+      var who=S.members.filter(function(m){return it.who[m.id]}).map(function(m){return m.id});
+      if(!who.length){res.msg='Tick who shared '+(it.name?'"'+it.name+'"':'item '+(ix+1))+'.';res.bad=true}
+      else{var w1={};who.forEach(function(i){w1[i]=1});var al=alloc(a,who,w1);who.forEach(function(i){per[i]+=al[i]})}});
+    var ex=toPaise(d.extra);res.total=tot+ex;
+    if(res.bad)return res;
+    if(!tot){res.msg='Add at least one item with a price.';return res}
+    if(ex>0){var pids=S.members.filter(function(m){return per[m.id]>0}).map(function(m){return m.id}),w3={};pids.forEach(function(i){w3[i]=per[i]});var al2=alloc(ex,pids,w3);pids.forEach(function(i){per[i]+=al2[i]})}
+    S.members.forEach(function(m){if(per[m.id]>0)res.shares[m.id]=per[m.id]});
+    res.per=S.members.filter(function(m){return per[m.id]>0}).map(function(m){return m.name+' '+money(per[m.id])}).join('  \u00B7  ');
+    res.ok=true;res.msg='Bill total '+money(res.total)+'. Tax or tip is shared in proportion to what each person had.';return res;
+  }
+  if(!ids.length){res.msg='Pick at least one person who shares this.';return res}
+  if(d.type==='equal'){var w={};ids.forEach(function(i){w[i]=1});res.shares=alloc(amt,ids,w);res.ok=true;return res}
+  if(d.type==='exact'){var sum=0;ids.forEach(function(i){var v=toPaise(d.vals[i]);res.shares[i]=v;sum+=v});var diff=amt-sum;
+    res.ok=diff===0&&amt>0;res.msg=diff===0?'Amounts add up.':(diff>0?money(diff)+' still to assign.':money(-diff)+' over the total.');return res}
+  var w2={},tot=0;ids.forEach(function(i){var v=parseFloat(d.vals[i]);v=isFinite(v)&&v>0?v:0;w2[i]=v;tot+=v});
+  if(!tot){res.msg=d.type==='percent'?'Enter each person’s percent.':'Enter shares for each person.';return res}
+  if(d.type==='percent'&&Math.abs(tot-100)>0.01){res.msg='Percents add up to '+Math.round(tot*100)/100+'. They need to reach 100.';return res}
+  res.shares=alloc(amt,ids,w2);res.ok=true;res.msg=d.type==='percent'?'Percents add up to 100.':'Total '+Math.round(tot*100)/100+' shares.';return res;
+}
+function refreshCheck(){
+  if(!draft)return;var r=splitCalc(),el=$('#fCheck');if(draft.type==='items'){var fa=$('#fAmt');if(fa)fa.value=r.total?r.total/100:'';var pp=$('#fPer');if(pp)pp.textContent=r.per||''}if(el){el.textContent=r.msg;el.className='note '+(r.ok?'good':'')}
+  if(draft.type==='equal')S.members.forEach(function(m){var e=document.querySelector('[data-eq="'+m.id+'"]');if(e)e.textContent=draft.sel[m.id]&&r.shares[m.id]!=null?money(r.shares[m.id]):''});
+}
+function personCard(id){
+  var paid=0,share=0,involved=0,paidCount=0,solo=0,soloAmt=0,withOthers=0;
+  S.expenses.forEach(function(e){
+    var mine=id in e.shares;
+    if(e.payer===id){paid+=e.amt;paidCount++}
+    if(mine){share+=e.shares[id];involved++;if(Object.keys(e.shares).length===1){solo++;soloAmt+=e.shares[id]}else withOthers++}
+  });
+  var net=paid-share;
+  function tile(l,v,c){return '<div style="display:flex;flex-direction:column;gap:2px"><span class="note">'+l+'</span><b class="num '+(c||'')+'" style="font-family:var(--f-display);font-size:18px">'+v+'</b></div>'}
+  return '<div class="card"><h2>'+esc(name(id))+' at a glance</h2><div class="grid">'+tile('Total share of costs',money(share))+tile('Paid out of pocket',money(paid))+tile(net>=0?'Spent less than paid':'Spent more than paid',money(Math.abs(net)),net>0?'good':net<0?'bad':'')+tile('Expenses taken part in',String(involved))+tile('Paid by them',String(paidCount))+tile('Personal only',solo+(solo?' ('+money(soloAmt)+')':''))+tile('Shared with others',String(withOthers))+'</div><div class="note">Personal only means expenses where '+esc(name(id))+' is the only person in the split. Settlements are not counted here; see Balances for what is left to pay.</div></div>';
+}
+function renderExp(){
+  var h=sampleBanner();
+  h+=renderPeople();
+  if(!S.members.length){return h+'<div class="note">Add at least one person to start logging expenses.</div>'}
+  if(draft)h+=formHtml();else h+='<div class="row"><button class="btn" data-act="addexp">+ Add expense</button></div>';
+  var list=S.expenses.filter(function(e){return (!filterCat||e.cat===filterCat)&&(!filterPerson||e.payer===filterPerson||filterPerson in e.shares)}).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
+  if(filterPerson&&!S.members.some(function(m){return m.id===filterPerson}))filterPerson='';
+  if(filterPerson)h+=personCard(filterPerson);
+  h+='<div class="card"><div class="row sp"><h2>'+(filterPerson?esc(name(filterPerson))+'\u2019s expenses':'All expenses')+'</h2><div class="row"><label class="f" style="width:150px">Person<select id="fPerson"><option value="">Everyone</option>'+S.members.map(function(m){return '<option value="'+m.id+'"'+(m.id===filterPerson?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')+'</select></label><label class="f" style="width:150px">Category<select id="fFilter"><option value="">All</option>'+CATS.map(function(c){return '<option'+(c===filterCat?' selected':'')+'>'+c+'</option>'}).join('')+'</select></label></div></div>';
+  if(!list.length)h+='<div class="empty">'+(S.expenses.length?'No expenses match this filter.':'No expenses yet. Add the first one above.')+'</div>';
+  else{h+='<div class="list">';var last='';
+    list.forEach(function(e){
+      if(e.date!==last){h+='<div class="day">'+fdate(e.date,{weekday:'short',day:'numeric',month:'short'})+'</div>';last=e.date}
+      var n=Object.keys(e.shares).length;
+      h+='<div class="item"><div class="l"><b>'+esc(e.desc)+'</b><span class="note">'+esc(name(e.payer))+' paid · '+(n===S.members.length?'everyone':n+' people')+(e.type==='items'?' \u00B7 item-wise':'')+' · <span class="tag">'+esc(e.cat)+'</span></span></div>';
+      h+='<div class="r"><b class="num">'+money(e.amt)+'</b>'+(filterPerson?'<span class="note num">'+(filterPerson in e.shares?esc(name(filterPerson))+'\u2019s share '+money(e.shares[filterPerson]):'Not in this split')+(e.payer===filterPerson?' \u00B7 paid':'')+'</span>':'')+'<span class="row" style="gap:6px"><button class="btn alt sm" data-edit="'+e.id+'">Edit</button><button class="btn danger sm" data-del="'+e.id+'">'+(armed===e.id?'Sure?':'Delete')+'</button></span></div></div>';
+    });h+='</div>'}
+  return h+'</div>';
+}
+
+/* ---------- balances ---------- */
+function summaryText(){
+  var n=nets(),p=plan(n),t=[];
+  t.push('*'+S.trip.name+'* – settle up');t.push('Total spent: '+money(total())+' ('+S.members.length+' people)');t.push('');
+  if(!p.length)t.push('All settled. Nobody owes anything.');
+  p.forEach(function(x){t.push(name(x.from)+' pays '+name(x.to)+' '+money(x.amt))});
+  return t.join('\n');
+}
+function renderBal(){
+  var h=sampleBanner();
+  if(!S.members.length)return h+'<div class="card"><div class="empty">Add travellers and expenses to see balances.</div></div>';
+  var n=nets(),p=plan(n),paid={},share={};
+  S.members.forEach(function(m){paid[m.id]=0;share[m.id]=0});
+  S.expenses.forEach(function(e){paid[e.payer]=(paid[e.payer]||0)+e.amt;for(var k in e.shares)share[k]=(share[k]||0)+e.shares[k]});
+  h+='<div class="card"><h2>Who pays whom</h2>';
+  if(!p.length)h+='<div class="empty good"><b>All settled.</b> Nobody owes anything right now.</div>';
+  else{h+='<div class="list">';p.forEach(function(x,i){h+='<div class="item"><div class="owe"><b>'+esc(name(x.from))+'</b><span class="arrow">pays</span><b>'+esc(name(x.to))+'</b></div><div class="r"><b class="num">'+money(x.amt)+'</b><button class="btn alt sm" data-settle="'+i+'">Mark as paid</button></div></div>'});h+='</div><div class="note">These are the fewest payments that clear every balance.</div>'}
+  h+='</div>';
+  h+='<div class="card"><h2>Each person</h2><div class="scroll"><table><thead><tr><th>Name</th><th>Paid</th><th>Their share</th><th>Balance</th></tr></thead><tbody>';
+  S.members.forEach(function(m){var v=n[m.id]||0;h+='<tr><td><b>'+esc(m.name)+'</b></td><td class="num">'+money(paid[m.id])+'</td><td class="num">'+money(share[m.id])+'</td><td class="num '+(v>0?'good':v<0?'bad':'')+'"><b>'+(v>0?'gets back ':v<0?'owes ':'')+money(Math.abs(v))+'</b></td></tr>'});
+  h+='</tbody></table></div></div>';
+  h+='<div class="card"><h2>Share the summary</h2><textarea id="sumText" readonly rows="'+(p.length+4)+'">'+esc(summaryText())+'</textarea><div class="row"><button class="btn" data-act="copysum">Copy summary</button></div></div>';
+  if(S.settlements.length){h+='<div class="card"><h2>Payments recorded</h2><div class="list">';
+    S.settlements.slice().reverse().forEach(function(s){h+='<div class="item"><div class="l"><b>'+esc(name(s.from))+' paid '+esc(name(s.to))+'</b><span class="note">'+fdate(s.date)+'</span></div><div class="r"><b class="num">'+money(s.amt)+'</b><button class="btn danger sm" data-undo="'+s.id+'">'+(armed===s.id?'Sure?':'Undo')+'</button></div></div>'});
+    h+='</div></div>'}
+  return h;
+}
+
+/* ---------- itinerary ---------- */
+function renderPlan(){
+  var h=sampleBanner(),nd=days();
+  if(planOpen){var d=planDraft;
+    h+='<div class="card"><h2>'+(d.id?'Edit stop':'Add stop')+'</h2><div class="grid">';
+    h+='<label class="f">Day<select id="pDay">'+Array.from({length:Math.max(nd,d.day)},function(_,i){return '<option value="'+(i+1)+'"'+(i+1===d.day?' selected':'')+'>Day '+(i+1)+(S.trip.start?' · '+fdate(addDays(S.trip.start,i)):'')+'</option>'}).join('')+'</select></label>';
+    h+='<label class="f">Time<input id="pTime" type="time" value="'+esc(d.time)+'"></label>';
+    h+='<label class="f">What<input id="pTitle" value="'+esc(d.title)+'" placeholder="Visit fort, trek, train"></label>';
+    h+='<label class="f">Place<input id="pPlace" value="'+esc(d.place)+'" placeholder="Where"></label>';
+    h+='<label class="f">Estimated cost (₹)<input id="pCost" inputmode="decimal" value="'+esc(d.cost)+'" placeholder="0"></label>';
+    h+='<label class="f">Note<input id="pNote" value="'+esc(d.note)+'" placeholder="Booking, tips"></label></div>';
+    h+='<div class="row"><button class="btn" data-act="savestop">'+(d.id?'Save stop':'Add stop')+'</button><button class="btn alt" data-act="cancelstop">Cancel</button></div></div>';
+  }else h+='<div class="row"><button class="btn" data-act="addstop">+ Add stop</button></div>';
+  var max=Math.max(nd,S.itinerary.reduce(function(a,x){return Math.max(a,x.day)},0)),planned=S.itinerary.reduce(function(a,x){return a+x.cost},0);
+  h+='<div class="card"><div class="row sp"><h2>Day by day</h2><span class="note">Planned costs: <b class="num">'+money(planned)+'</b></span></div>';
+  if(!S.itinerary.length)h+='<div class="empty">No stops yet. Add the places, trains and activities you want to do.</div>';
+  for(var i=1;i<=max;i++){
+    var items=S.itinerary.filter(function(x){return x.day===i}).sort(function(a,b){return a.time<b.time?-1:a.time>b.time?1:0});
+    if(!items.length&&S.itinerary.length===0)continue;
+    h+='<div class="day">Day '+i+(S.trip.start?' · '+fdate(addDays(S.trip.start,i-1),{weekday:'short',day:'numeric',month:'short'}):'')+'</div>';
+    if(!items.length)h+='<div class="empty" style="padding:0">Free day. Nothing planned.</div>';
+    h+='<div class="list">';
+    items.forEach(function(x){h+='<div class="item"><div class="l"><b>'+(x.time?'<span class="num">'+esc(x.time)+'</span> · ':'')+esc(x.title)+'</b><span class="note">'+esc(x.place)+(x.note?' · '+esc(x.note):'')+'</span></div><div class="r">'+(x.cost?'<b class="num">'+money(x.cost)+'</b>':'')+'<span class="row" style="gap:6px"><button class="btn alt sm" data-tolog="'+x.id+'">Log expense</button><button class="btn alt sm" data-editstop="'+x.id+'">Edit</button><button class="btn danger sm" data-delstop="'+x.id+'">'+(armed===x.id?'Sure?':'Delete')+'</button></span></div></div>'});
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+
+/* ---------- budget ---------- */
+function renderBud(){
+  var h=sampleBanner(),t=total(),b=S.trip.budget,pct=b?Math.min(100,Math.round(t*100/b)):0,nd=days();
+  h+='<div class="card"><div class="row sp"><h2>Trip budget</h2><label class="f" style="width:170px">Total budget (₹)<input id="bBudget" inputmode="decimal" value="'+(b?b/100:'')+'" placeholder="Set a budget"></label></div>';
+  if(b){h+='<div class="bar'+(t>b?' over':'')+'"><i style="width:'+pct+'%"></i></div><div class="row sp"><span><b class="num">'+money(t)+'</b> spent of '+money(b)+'</span><b class="num '+(t>b?'bad':'good')+'">'+(t>b?money(t-b)+' over':money(b-t)+' left')+'</b></div>';
+    if(S.members.length)h+='<div class="note">That is '+money(Math.round(b/S.members.length))+' per person. Spent so far: '+money(Math.round(t/S.members.length))+' per person.</div>'}
+  else h+='<div class="note">Set a total budget to see how much is left.</div>';
+  var planned=S.itinerary.reduce(function(a,x){return a+x.cost},0);
+  if(planned)h+='<div class="note">Itinerary estimates add up to '+money(planned)+(b?(planned>b?', which is above your budget.':', inside your budget.'):'.')+'</div>';
+  h+='</div>';
+  var by={};CATS.forEach(function(c){by[c]=0});S.expenses.forEach(function(e){by[e.cat]=(by[e.cat]||0)+e.amt});
+  var mx=Math.max.apply(null,Object.keys(by).map(function(k){return by[k]}).concat([1]));
+  h+='<div class="card"><h2>Where the money went</h2>';
+  CATS.forEach(function(c){if(!by[c])return;h+='<div><div class="row sp"><span>'+c+'</span><b class="num">'+money(by[c])+' <span class="note">'+Math.round(by[c]*100/(t||1))+'%</span></b></div><div class="bar"><i style="width:'+Math.round(by[c]*100/mx)+'%"></i></div></div>'});
+  if(!t)h+='<div class="empty">Nothing spent yet.</div>';
+  h+='</div>';
+  if(t){var dayTot={};S.expenses.forEach(function(e){dayTot[e.date]=(dayTot[e.date]||0)+e.amt});var keys=Object.keys(dayTot).sort();
+    h+='<div class="card"><h2>Spend per day</h2><div class="note">Average '+money(Math.round(t/Math.max(1,keys.length)))+' per day with spending, '+money(Math.round(t/nd))+' across all '+nd+' trip days.</div><div class="list">';
+    keys.forEach(function(k){h+='<div class="item"><span>'+fdate(k,{weekday:'short',day:'numeric',month:'short'})+'</span><b class="num">'+money(dayTot[k])+'</b></div>'});h+='</div></div>'}
+  return h;
+}
+
+/* ---------- packing ---------- */
+function renderPack(){
+  var done=S.packing.filter(function(p){return p.done}).length,n=S.packing.length;
+  var h=sampleBanner()+'<div class="card"><div class="row sp"><h2>Packing checklist</h2><span class="note num">'+done+' of '+n+' packed</span></div><div class="bar"><i style="width:'+(n?Math.round(done*100/n):0)+'%"></i></div>';
+  h+='<div class="row"><input id="packNew" placeholder="Add an item" style="flex:1"><button class="btn" data-act="addpack">Add</button></div><div class="list">';
+  S.packing.forEach(function(p){h+='<div class="item"><label class="row" style="cursor:pointer;gap:10px;flex:1"><input type="checkbox" data-pack="'+p.id+'"'+(p.done?' checked':'')+' style="width:18px;height:18px;accent-color:var(--accent)"><span'+(p.done?' class="note" style="text-decoration:line-through"':'')+'>'+esc(p.text)+'</span></label><button class="btn danger sm" data-delpack="'+p.id+'" aria-label="Remove '+esc(p.text)+'">Remove</button></div>'});
+  return h+'</div></div>';
+}
+
+/* ---------- trip and backup ---------- */
+function renderTrips(){
+  var h=sampleBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
+  var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
+  h+='<div class="card"><div class="row sp"><h2>All trips</h2><span class="note">'+ids.length+' saved</span></div><div class="list">';
+  ids.forEach(function(id){
+    var t=DB.trips[id],tot=t.expenses.reduce(function(a,e){return a+e.amt},0),cur=id===S.tid;
+    var when=t.trip.start?fdate(t.trip.start,{day:'numeric',month:'short',year:'numeric'})+(t.trip.end?' to '+fdate(t.trip.end,{day:'numeric',month:'short',year:'numeric'}):''):'No dates';
+    h+='<div class="item"><div class="l"><b>'+esc(t.trip.name||'Untitled trip')+(cur?' <span class="tag">Open now</span>':'')+'</b><span class="note">'+esc(when)+' · '+t.members.length+' people · '+t.expenses.length+' expenses'+(t.trip.dest?' · '+esc(t.trip.dest):'')+'</span></div>';
+    h+='<div class="r"><b class="num">'+money(tot)+'</b><span class="row" style="gap:6px">'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'<button class="btn danger sm" data-deltrip="'+id+'">'+(armed===id?'Sure?':'Delete')+'</button></span></div></div>';
+  });
+  h+='</div></div>';
+  h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div><div class="note">App version 4</div></div>';
+  return h+'</div></div>';
+}
+function renderTrip(){
+  var t=S.trip,h=sampleBanner();
+  h+='<div class="card"><h2>Trip details</h2><div class="grid"><label class="f">Trip name<input id="tName" value="'+esc(t.name)+'"></label><label class="f">Destination<input id="tDest" value="'+esc(t.dest)+'" placeholder="Goa, Ladakh, Kerala"></label><label class="f">Start<input id="tStart" type="date" value="'+esc(t.start)+'"></label><label class="f">End<input id="tEnd" type="date" value="'+esc(t.end)+'"></label></div></div>';
+  h+='<div class="card"><h2>Travellers</h2><div class="row"><input id="mNew" placeholder="Name" style="flex:1"><button class="btn" data-act="addmember">Add</button></div><div class="list">';
+  if(!S.members.length)h+='<div class="empty">No travellers yet.</div>';
+  S.members.forEach(function(m){var used=S.expenses.some(function(e){return e.payer===m.id||m.id in e.shares})||S.settlements.some(function(s){return s.from===m.id||s.to===m.id});
+    h+='<div class="item"><b>'+esc(m.name)+'</b>'+(used?'<span class="note">Has expenses, cannot be removed</span>':'<button class="btn danger sm" data-delmember="'+m.id+'">Remove</button>')+'</div>'});
+  h+='</div></div>';
+  h+='<div class="card"><h2>Share with friends</h2><p class="note">Your data stays in this browser. To work on the same trip from another phone, copy this code and paste it there under Restore. Restoring adds the trip to My trips, or updates it if that phone already has it. Repeat after big changes.</p><textarea id="bk" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn" data-act="copybk">Copy code</button></div>';
+  h+='<label class="f">Restore from a code<textarea id="rs" placeholder="Paste a trip code here"></textarea></label><div class="row"><button class="btn alt" data-act="restore">Restore trip</button></div></div>';
+  h+='<div class="card"><h2>Start another trip</h2><p class="note">This trip stays saved under My trips, so you can review or update it later.</p><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div></div>';
+  return h;
+}
+
+function render(){
+  renderHead();
+  var f={exp:renderExp,bal:renderBal,plan:renderPlan,bud:renderBud,pack:renderPack,trips:renderTrips,trip:renderTrip}[tab];
+  $('#view').innerHTML=f();
+  if(tab==='exp')refreshCheck();
+}
+function commit(){save();render()}
+function arm(id){armed=id;render();clearTimeout(arm.t);arm.t=setTimeout(function(){armed='';render()},3000)}
+
+/* ---------- actions ---------- */
+function openCopy(text,msg){
+  try{navigator.clipboard.writeText(text).then(function(){toast(msg)},function(){toast('Copy blocked. Select the text and copy it.')})}catch(e){toast('Copy blocked. Select the text and copy it.')}
+}
+function saveExpense(){
+  var d=draft;if(!d.desc.trim()){toast('Add a short description.');return}
+  var r=splitCalc();var amt=d.type==='items'?(r.total||0):toPaise(d.amt);if(amt<=0){toast('Enter an amount above zero.');return}
+  if(!r.ok){toast(r.msg||'Fix the split first.');return}
+  var raw={};S.members.forEach(function(m){if(d.sel[m.id])raw[m.id]=d.type==='equal'?'1':d.vals[m.id]});
+  var rec={id:d.id||uid(),desc:d.desc.trim(),amt:amt,cat:d.cat,date:d.date||today(),payer:d.payer,type:d.type,raw:raw,shares:r.shares};if(d.type==='items'){rec.items=JSON.parse(JSON.stringify(d.items));rec.extra=d.extra}
+  if(d.id)S.expenses=S.expenses.map(function(e){return e.id===d.id?rec:e});else S.expenses.push(rec);
+  draft=null;commit();toast('Expense saved.');
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('button');if(!el)return;
+  var g=function(a){return el.getAttribute(a)};
+  if(g('data-tab')){tab=g('data-tab');armed='';render();window.scrollTo(0,0);return}
+  if(g('data-split')){draft.type=g('data-split');if(draft.type==='items'&&!draft.items.length){draft.items.push({id:uid(),name:'',amt:'',who:{}},{id:uid(),name:'',amt:'',who:{}})}S.members.forEach(function(m){if(draft.type==='shares'&&!draft.vals[m.id])draft.vals[m.id]='1'});render();return}
+  if(g('data-edit')){draft=newDraft(S.expenses.filter(function(e){return e.id===g('data-edit')})[0]);render();var f=$('#expForm');if(f)f.scrollIntoView({block:'start'});return}
+  if(g('data-del')){var id=g('data-del');if(armed===id){S.expenses=S.expenses.filter(function(e){return e.id!==id});armed='';commit();toast('Expense deleted.')}else arm(id);return}
+  if(g('data-settle')){var p=plan(nets())[+g('data-settle')];if(p){S.settlements.push({id:uid(),from:p.from,to:p.to,amt:p.amt,date:today()});commit();toast('Payment recorded.')}return}
+  if(g('data-undo')){var u=g('data-undo');if(armed===u){S.settlements=S.settlements.filter(function(s){return s.id!==u});armed='';commit()}else arm(u);return}
+  if(g('data-tolog')){var st=S.itinerary.filter(function(x){return x.id===g('data-tolog')})[0];draft=newDraft();draft.desc=st.title;draft.amt=st.cost?String(st.cost/100):'';if(S.trip.start)draft.date=addDays(S.trip.start,st.day-1);tab='exp';render();window.scrollTo(0,0);return}
+  if(g('data-editstop')){var x=S.itinerary.filter(function(i){return i.id===g('data-editstop')})[0];planDraft={id:x.id,day:x.day,time:x.time,title:x.title,place:x.place,cost:x.cost?String(x.cost/100):'',note:x.note};planOpen=true;render();window.scrollTo(0,0);return}
+  if(g('data-delstop')){var s=g('data-delstop');if(armed===s){S.itinerary=S.itinerary.filter(function(i){return i.id!==s});armed='';commit()}else arm(s);return}
+  if(g('data-pack')===null&&g('data-delpack')){S.packing=S.packing.filter(function(p){return p.id!==g('data-delpack')});commit();return}
+  if(g('data-delmember')){S.members=S.members.filter(function(m){return m.id!==g('data-delmember')});commit();return}
+  if(g('data-selall')!==null){S.members.forEach(function(m){draft.sel[m.id]=g('data-selall')==='1'});render();return}
+  if(g('data-delitem')!==null){draft.items.splice(+g('data-delitem'),1);render();return}
+  if(g('data-itemall')!==null){var itm=draft.items[+g('data-itemall')];S.members.forEach(function(m){itm.who[m.id]=true});render();return}
+  if(g('data-opentrip')){var tid=g('data-opentrip');if(DB.trips[tid]){S=DB.trips[tid];DB.cur=tid;resetUi();tab='exp';commit();window.scrollTo(0,0);toast('Opened '+(S.trip.name||'trip')+'.')}return}
+  if(g('data-deltrip')){var dt=g('data-deltrip');if(armed===dt){var was=dt===S.tid;delete DB.trips[dt];armed='';
+      if(was){var rest=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});if(rest.length){S=DB.trips[rest[0]];DB.cur=rest[0]}else addTrip(blank());resetUi()}
+      commit();toast('Trip deleted.')}else arm(dt);return}
+  var a=g('data-act');if(!a)return;
+  if(a==='addexp'){draft=newDraft();render();var f2=$('#fDesc');if(f2)f2.focus()}
+  else if(a==='cancelexp'){draft=null;render()}
+  else if(a==='additem'){draft.items.push({id:uid(),name:'',amt:'',who:{}});render()}
+  else if(a==='saveexp')saveExpense();
+  else if(a==='headedit')toggleHeadEdit();
+  else if(a==='headdone')toggleHeadEdit();
+  else if(a==='pdf')downloadPdf();
+  else if(a==='copysum')openCopy(summaryText(),'Summary copied. Paste it in your group chat.');
+  else if(a==='addstop'){planDraft={id:'',day:1,time:'',title:'',place:'',cost:'',note:''};planOpen=true;render()}
+  else if(a==='cancelstop'){planOpen=false;render()}
+  else if(a==='savestop'){var d=planDraft;if(!d.title.trim()){toast('Say what the stop is.');return}
+    var rec={id:d.id||uid(),day:+d.day||1,time:d.time,title:d.title.trim(),place:d.place.trim(),cost:toPaise(d.cost),note:d.note.trim()};
+    if(d.id)S.itinerary=S.itinerary.map(function(i){return i.id===d.id?rec:i});else S.itinerary.push(rec);
+    planOpen=false;commit()}
+  else if(a==='addpack'){var i=$('#packNew');if(i.value.trim()){S.packing.push({id:uid(),text:i.value.trim(),done:false});commit()}}
+  else if(a==='addmember'){var m=$('#mNew'),n=m.value.trim();if(!n)return;if(S.members.some(function(x){return x.name.toLowerCase()===n.toLowerCase()})){toast('That name is already on the trip.');return}var nm={id:uid(),name:n};S.members.push(nm);if(draft){draft.sel[nm.id]=true;draft.vals[nm.id]='';if(!draft.payer)draft.payer=nm.id}commit();var nx=$('#mNew');if(nx)nx.focus()}
+  else if(a==='selbk'){var bx=$('#bk2');if(bx){bx.focus();bx.select();toast('Code selected. Now copy it (long-press on a phone).')}}
+  else if(a==='copybk')openCopy(JSON.stringify(S),'Trip code copied.');
+  else if(a==='restore'){try{var o=JSON.parse($('#rs').value);if(!o||!o.trip||!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;o.settlements=o.settlements||[];o.itinerary=o.itinerary||[];o.packing=o.packing||[];o.tid=o.tid||uid();var had=!!DB.trips[o.tid];if(S.sample)delete DB.trips[S.tid];S=o;DB.cur=o.tid;DB.trips[o.tid]=o;resetUi();commit();toast(had?'Trip updated from the code.':'Trip added to My trips.')}catch(e){toast('That code does not look right. Copy the full code and try again.')}}
+  else if(a==='newtrip'){var wasSample=S.sample;if(wasSample)delete DB.trips[S.tid];addTrip(blank());resetUi();tab='exp';commit();toast(wasSample?'New trip ready. Type your friends\u2019 names.':'New trip started. The last one is saved under My trips.');var mn=$('#mNew');if(mn)mn.focus()}
+});
+document.addEventListener('input',function(ev){
+  var t=ev.target,id=t.id;
+  if(draft&&tab==='exp'){
+    if(id==='fDesc')draft.desc=t.value;else if(id==='fAmt'){draft.amt=t.value;refreshCheck()}
+    else if(t.getAttribute('data-val')){draft.vals[t.getAttribute('data-val')]=t.value;refreshCheck()}
+    else if(t.getAttribute('data-iname')!==null)draft.items[+t.getAttribute('data-iname')].name=t.value;
+    else if(t.getAttribute('data-iamt')!==null){draft.items[+t.getAttribute('data-iamt')].amt=t.value;refreshCheck()}
+    else if(id==='fExtra'){draft.extra=t.value;refreshCheck()}
+  }
+  if(planOpen&&tab==='plan'){var m={pTime:'time',pTitle:'title',pPlace:'place',pCost:'cost',pNote:'note'};if(m[id])planDraft[m[id]]=t.value}
+  if(tab==='trip'||tab==='trips'){var tm={tName:'name',tDest:'dest',tStart:'start',tEnd:'end'};if(tm[id]){S.trip[tm[id]]=t.value;save();renderHead()}}
+  if(id==='bBudget'){S.trip.budget=toPaise(t.value);save();renderHead()}
+  if(id==='heName'||id==='heDest'||id==='heStart'||id==='heEnd'){S.trip[{heName:'name',heDest:'dest',heStart:'start',heEnd:'end'}[id]]=t.value;save();renderHead()}
+});
+document.addEventListener('change',function(ev){
+  var t=ev.target,id=t.id;
+  if(draft&&tab==='exp'){
+    if(id==='fCat')draft.cat=t.value;else if(id==='fDate')draft.date=t.value;else if(id==='fPayer')draft.payer=t.value;
+    else if(t.getAttribute('data-sel')){draft.sel[t.getAttribute('data-sel')]=t.checked;render()}
+    else if(t.getAttribute('data-iwho')){var pr=t.getAttribute('data-iwho').split(':');draft.items[+pr[0]].who[pr[1]]=t.checked;refreshCheck()}
+  }
+  if(id==='fFilter'){filterCat=t.value;render()}
+  if(id==='fPerson'){filterPerson=t.value;render()}
+  if(id==='pDay'&&planDraft)planDraft.day=+t.value;
+  if(id==='bBudget')render();
+  if(id==='heStart'||id==='heEnd'){if(S.trip.start&&S.trip.end&&S.trip.end<S.trip.start){S.trip.end=S.trip.start;var he=$('#heEnd');if(he)he.value=S.trip.end}save();render()}
+  if(id==='heName')render();
+  if(t.getAttribute('data-pack')){var p=S.packing.filter(function(x){return x.id===t.getAttribute('data-pack')})[0];p.done=t.checked;commit()}
+  if(tab==='trip'&&(id==='tStart'||id==='tEnd'))render();
+  if(tab==='trips'&&id==='tName')render();
+});
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Enter'){if(ev.target.id==='packNew'){ev.preventDefault();document.querySelector('[data-act=addpack]').click()}if(ev.target.id==='mNew'){ev.preventDefault();document.querySelector('[data-act=addmember]').click()}}
+});
+render();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
