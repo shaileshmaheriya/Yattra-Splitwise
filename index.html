@@ -175,9 +175,9 @@ try{var r2=localStorage.getItem(KEY2);if(r2)DB=JSON.parse(r2)}catch(e){DB=null}
 if(DB&&DB.trips&&DB.cur&&DB.trips[DB.cur]&&DB.trips[DB.cur].trip){S=DB.trips[DB.cur]}
 else{var old=null;try{var r1=localStorage.getItem(KEY);old=r1?JSON.parse(r1):null}catch(e){old=null}
   S=old&&old.trip?old:blank();DB={cur:'',trips:{}}}
-if(!S.tid)S.tid=uid();DB.cur=S.tid;DB.trips[S.tid]=S;
+if(!S.tid)S.tid=uid();if(S.sample&&S.updated)S.sample=false;DB.cur=S.tid;DB.trips[S.tid]=S;
 if(S.trip.name==='Manali Winter Escape'||S.trip.name==='New trip')S.trip.name=uniqueName();
-function save(){S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB))}catch(e){}}
+function save(){S.sample=false;S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB))}catch(e){}}
 function addTrip(t){t.tid=t.tid||uid();DB.trips[t.tid]=t;DB.cur=t.tid;S=t}
 function resetUi(){draft=null;planDraft=null;planOpen=false;filterCat='';filterPerson='';armed=''}
 var tab='exp',filterCat='',filterPerson='',draft=null,planDraft=null,planOpen=false,armed='';
@@ -487,10 +487,20 @@ function renderPack(){
 }
 
 /* ---------- trip and backup ---------- */
+function tripStats(){var ids=Object.keys(DB.trips),tot=0,ex=0;ids.forEach(function(id){var t=DB.trips[id];ex+=t.expenses.length;t.expenses.forEach(function(e){tot+=e.amt})});return{n:ids.length,tot:tot,ex:ex}}
+function statTiles(){var s=tripStats();function tl(l,v){return '<div style="display:flex;flex-direction:column;gap:2px"><span class="note">'+l+'</span><b class="num" style="font-family:var(--f-display);font-size:20px">'+v+'</b></div>'}return '<div class="grid">'+tl('Trips saved',String(s.n))+tl('Spent across all trips',money(s.tot))+tl('Expenses logged',String(s.ex))+'</div>'}
+function tripsCard(){
+  var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
+  var h='<div class="card"><h2>Your trips</h2><div class="note">Every trip you create is kept here. Starting a new trip never removes an older one.</div>'+statTiles()+'<div class="list">';
+  ids.forEach(function(id){var t=DB.trips[id],tot=t.expenses.reduce(function(a,e){return a+e.amt},0),cur=id===S.tid;
+    h+='<div class="item"><div class="l"><b>'+esc(t.trip.name||'Untitled trip')+(cur?' <span class="tag">Open now</span>':'')+'</b><span class="note">'+t.members.length+' people · '+t.expenses.length+' expenses</span></div><div class="r"><b class="num">'+money(tot)+'</b>'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'</div></div>'});
+  h+='</div><label class="f">Backup of all trips (copy and keep it safe)<textarea id="ball" readonly rows="3">'+esc(JSON.stringify({yaatraAll:1,trips:DB.trips}))+'</textarea></label><div class="row"><button class="btn alt" data-act="copyall">Copy backup</button><button class="btn alt" data-act="selall">Select all</button></div><div class="note">To restore, paste this backup into the paste box on My trips and tap Add trip. All trips come back.</div></div>';
+  return h;
+}
 function renderTrips(){
   var h=sampleBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
   var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
-  h+='<div class="card"><div class="row sp"><h2>All trips</h2><span class="note">'+ids.length+' saved</span></div><div class="list">';
+  h+='<div class="card"><div class="row sp"><h2>All trips</h2><span class="note">Every trip you create stays here</span></div>'+statTiles()+'<div class="list">';
   ids.forEach(function(id){
     var t=DB.trips[id],tot=t.expenses.reduce(function(a,e){return a+e.amt},0),cur=id===S.tid;
     var when=t.trip.start?fdate(t.trip.start,{day:'numeric',month:'short',year:'numeric'})+(t.trip.end?' to '+fdate(t.trip.end,{day:'numeric',month:'short',year:'numeric'}):''):'No dates';
@@ -498,11 +508,12 @@ function renderTrips(){
     h+='<div class="r"><b class="num">'+money(tot)+'</b><span class="row" style="gap:6px">'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'<button class="btn danger sm" data-deltrip="'+id+'">'+(armed===id?'Sure?':'Delete')+'</button></span></div></div>';
   });
   h+='</div></div>';
-  h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div><div class="note">App version 4</div></div>';
+  h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div><div class="note">App version 5</div></div>';
   return h+'</div></div>';
 }
 function renderTrip(){
   var t=S.trip,h=sampleBanner();
+  h+=tripsCard();
   h+='<div class="card"><h2>Trip details</h2><div class="grid"><label class="f">Trip name<input id="tName" value="'+esc(t.name)+'"></label><label class="f">Destination<input id="tDest" value="'+esc(t.dest)+'" placeholder="Goa, Ladakh, Kerala"></label><label class="f">Start<input id="tStart" type="date" value="'+esc(t.start)+'"></label><label class="f">End<input id="tEnd" type="date" value="'+esc(t.end)+'"></label></div></div>';
   h+='<div class="card"><h2>Travellers</h2><div class="row"><input id="mNew" placeholder="Name" style="flex:1"><button class="btn" data-act="addmember">Add</button></div><div class="list">';
   if(!S.members.length)h+='<div class="empty">No travellers yet.</div>';
@@ -576,8 +587,10 @@ document.addEventListener('click',function(ev){
   else if(a==='addpack'){var i=$('#packNew');if(i.value.trim()){S.packing.push({id:uid(),text:i.value.trim(),done:false});commit()}}
   else if(a==='addmember'){var m=$('#mNew'),n=m.value.trim();if(!n)return;if(S.members.some(function(x){return x.name.toLowerCase()===n.toLowerCase()})){toast('That name is already on the trip.');return}var nm={id:uid(),name:n};S.members.push(nm);if(draft){draft.sel[nm.id]=true;draft.vals[nm.id]='';if(!draft.payer)draft.payer=nm.id}commit();var nx=$('#mNew');if(nx)nx.focus()}
   else if(a==='selbk'){var bx=$('#bk2');if(bx){bx.focus();bx.select();toast('Code selected. Now copy it (long-press on a phone).')}}
+  else if(a==='copyall')openCopy(JSON.stringify({yaatraAll:1,trips:DB.trips}),'Backup of all trips copied.');
+  else if(a==='selall'){var ba=$('#ball');if(ba){ba.focus();ba.select();toast('Backup selected. Now copy it (long-press on a phone).')}}
   else if(a==='copybk')openCopy(JSON.stringify(S),'Trip code copied.');
-  else if(a==='restore'){try{var o=JSON.parse($('#rs').value);if(!o||!o.trip||!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;o.settlements=o.settlements||[];o.itinerary=o.itinerary||[];o.packing=o.packing||[];o.tid=o.tid||uid();var had=!!DB.trips[o.tid];if(S.sample)delete DB.trips[S.tid];S=o;DB.cur=o.tid;DB.trips[o.tid]=o;resetUi();commit();toast(had?'Trip updated from the code.':'Trip added to My trips.')}catch(e){toast('That code does not look right. Copy the full code and try again.')}}
+  else if(a==='restore'){try{var o=JSON.parse($('#rs').value);if(o&&o.yaatraAll&&o.trips){var added=0;Object.keys(o.trips).forEach(function(k){var t=o.trips[k];if(t&&t.trip&&Array.isArray(t.members)&&Array.isArray(t.expenses)){t.tid=t.tid||k;t.settlements=t.settlements||[];t.itinerary=t.itinerary||[];t.packing=t.packing||[];t.sample=false;DB.trips[t.tid]=t;added++}});if(!added)throw 0;resetUi();commit();toast(added+(added===1?' trip':' trips')+' restored.');return}if(!o||!o.trip||!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;o.settlements=o.settlements||[];o.itinerary=o.itinerary||[];o.packing=o.packing||[];o.tid=o.tid||uid();var had=!!DB.trips[o.tid];if(S.sample)delete DB.trips[S.tid];S=o;DB.cur=o.tid;DB.trips[o.tid]=o;resetUi();commit();toast(had?'Trip updated from the code.':'Trip added to My trips.')}catch(e){toast('That code does not look right. Copy the full code and try again.')}}
   else if(a==='newtrip'){var wasSample=S.sample;if(wasSample)delete DB.trips[S.tid];addTrip(blank());resetUi();tab='exp';commit();toast(wasSample?'New trip ready. Type your friends\u2019 names.':'New trip started. The last one is saved under My trips.');var mn=$('#mNew');if(mn)mn.focus()}
 });
 document.addEventListener('input',function(ev){
