@@ -226,8 +226,9 @@ if(DB&&DB.trips&&DB.cur&&DB.trips[DB.cur]&&DB.trips[DB.cur].trip){S=DB.trips[DB.
 else{var old=null;try{var r1=localStorage.getItem(KEY);old=r1?JSON.parse(r1):null}catch(e){old=null}
   S=old&&old.trip?old:blank();DB={cur:'',trips:{}}}
 if(!S.tid)S.tid=uid();if(S.sample&&S.updated)S.sample=false;DB.cur=S.tid;DB.trips[S.tid]=S;
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if(S.trip.name==='Manali Winter Escape'||S.trip.name==='New trip')S.trip.name=uniqueName();
-function save(){S.sample=false;S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB));return true}catch(e){return false}}
+function save(){S.sample=false;S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB));return true}catch(e){var nw=Date.now();if(!save.w||nw-save.w>20000){save.w=nw;setTimeout(function(){toast('Could not save on this phone. Leave private browsing or free up space, or your changes will be lost when you close the app.')},0)}return false}}
 function addTrip(t){t.tid=t.tid||uid();DB.trips[t.tid]=t;DB.cur=t.tid;S=t}
 function resetUi(){draft=null;planDraft=null;planOpen=false;filterCat='';filterPerson='';armed='';var hb=$('#hEdit');if(hb){hb.hidden=true}var hbt=$('#hEditBtn');if(hbt)hbt.textContent='Edit trip details'}
 var tab='exp',filterCat='',filterPerson='',draft=null,planDraft=null,planOpen=false,armed='';
@@ -596,8 +597,15 @@ function tripsCard(){
   h+='</div><label class="f">Backup of all trips (copy and keep it safe)<textarea id="ball" readonly rows="3">'+esc(JSON.stringify({yaatraAll:1,trips:DB.trips}))+'</textarea></label><div class="row"><button class="btn alt" data-act="copyall">Copy backup</button><button class="btn alt" data-act="selall">Select all</button></div><div class="note">To restore, paste this backup into the paste box on My trips and tap Add trip. All trips come back.</div></div>';
   return h;
 }
+var IS_PWA=true;
+function isStandalone(){try{return (window.navigator&&window.navigator.standalone===true)||!!(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)}catch(e){return false}}
+function isIOS(){try{return /iPhone|iPad|iPod/.test(navigator.userAgent)}catch(e){return false}}
+function storageWorks(){try{localStorage.setItem('yaatra-check','1');var ok=localStorage.getItem('yaatra-check')==='1';localStorage.removeItem('yaatra-check');return ok}catch(e){return false}}
+function modeBanner(){return (IS_PWA&&isIOS()&&!isStandalone())?'<div class="banner"><span>You are in a browser tab. Trips saved here are separate from the Home Screen app. Tap Share, then Add to Home Screen, and always open the app from its icon.</span></div>':''}
+function storageNote(){var kb=0;try{kb=Math.round(JSON.stringify(DB).length/1024)}catch(e){}
+  return '<div class="note">App version 9 · '+(isStandalone()?'Home screen app':'Browser tab')+' · '+pl(Object.keys(DB.trips).length,'trip','trips')+' saved on this phone ('+kb+' KB) · Saving '+(storageWorks()?'works':'is blocked')+'</div>'}
 function renderTrips(){
-  var h=sampleBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
+  var h=sampleBanner()+modeBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
   var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
   h+='<div class="card"><div class="row sp"><h2>All trips</h2><span class="note">Every trip you create stays here</span></div>'+statTiles()+'<div class="list">';
   ids.forEach(function(id){
@@ -607,7 +615,7 @@ function renderTrips(){
     h+='<div class="r"><b class="num">'+money(tot)+'</b><span class="row" style="gap:6px">'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'<button class="btn danger sm" data-deltrip="'+id+'">'+(armed===id?'Sure?':'Delete')+'</button></span></div></div>';
   });
   h+='</div></div>';
-  h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div><div class="note">App version 8</div></div>';
+  h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div>'+storageNote()+'</div>';
   return h+'</div></div>';
 }
 function renderTrip(){

@@ -15,7 +15,7 @@ After the first visit it works offline.
 1. Create a free GitHub account and a new public repository.
 2. Upload every file in this folder to the repository root.
 3. Settings > Pages > Deploy from a branch > main > / (root) > Save.
-4. After a minute your link is https://shaileshmaheriya.github.io/Yattra-Splitwise/
+4. After a minute your link is https://YOURNAME.github.io/REPONAME/
 
 **Cloudflare Pages**
 1. Workers and Pages > Create > Pages > Upload assets.
