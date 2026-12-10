@@ -141,6 +141,8 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44p
 .tag{background:color-mix(in srgb,var(--accent2) 14%,var(--card))}
 .tag.cat{background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,var(--c) 78%,var(--ink));border-color:color-mix(in srgb,var(--c) 35%,var(--line))}
 .banner{background:color-mix(in srgb,var(--accent2) 13%,var(--card))}
+.codebox{font:700 28px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;padding:12px 14px;border:2px dashed var(--accent);border-radius:12px;text-align:center;color:var(--accent);background:var(--soft);user-select:all;-webkit-user-select:all}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px}.sync i{width:8px;height:8px;border-radius:50%;background:#2f9e44;display:inline-block}.sync.off i{background:#e8590c}
 .day{color:color-mix(in srgb,var(--accent2) 85%,var(--ink))}
 .tile{display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--accent2) 12%,var(--card));border:1px solid color-mix(in srgb,var(--accent2) 28%,var(--line));border-radius:10px;padding:10px 12px}
 .av{display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex:none;vertical-align:middle}
@@ -170,6 +172,8 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44p
 <div id="toast" class="toast" hidden></div>
 
 <script src="jspdf.umd.min.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -179,7 +183,7 @@ var THEMES={sunset:{n:'Sunset',a:'#d9480f',b:'#f76707',h1:'#f76707',h2:'#c2255c'
 var THEME_IDS=Object.keys(THEMES);
 var CATCOL={'Stay':'#7048e8','Food':'#e8590c','Transport':'#1c7ed6','Fuel & toll':'#b7791f','Activities':'#0ca678','Tickets':'#d6336c','Shopping':'#ae3ec9','Other':'#7b8794'};
 var AVCOL=['#e8590c','#1c7ed6','#2f9e44','#ae3ec9','#d6336c','#0ca678','#a16207','#4c6ef5'];
-var TABS=[['exp','Expenses'],['bal','Balances'],['plan','Itinerary'],['bud','Budget'],['pack','Packing'],['trips','My trips'],['trip','Trip & backup']];
+var TABS=[['exp','Expenses'],['bal','Balances'],['plan','Itinerary'],['bud','Budget'],['pack','Packing'],['team','Team'],['trips','My trips'],['trip','Trip & backup']];
 var PACK=['Government ID (Aadhaar / DL)','Power bank','Phone charger and cable','Medicines and ORS sachets','Sunscreen and sunglasses','Warm layers (for hills)','Raincoat or poncho','Water bottle','Cash for places with no UPI','Offline maps downloaded','Toiletries','Hotel and train bookings (screenshots)'];
 function uniqueName(){
   var abc='ABCDEFGHJKMNPQRSTUVWXYZ23456789',c='';for(var i=0;i<4;i++)c+=abc.charAt(Math.floor(Math.random()*abc.length));
@@ -228,7 +232,8 @@ else{var old=null;try{var r1=localStorage.getItem(KEY);old=r1?JSON.parse(r1):nul
 if(!S.tid)S.tid=uid();if(S.sample&&S.updated)S.sample=false;DB.cur=S.tid;DB.trips[S.tid]=S;
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if(S.trip.name==='Manali Winter Escape'||S.trip.name==='New trip')S.trip.name=uniqueName();
-function save(){S.sample=false;S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;try{localStorage.setItem(KEY2,JSON.stringify(DB));return true}catch(e){var nw=Date.now();if(!save.w||nw-save.w>20000){save.w=nw;setTimeout(function(){toast('Could not save on this phone. Leave private browsing or free up space, or your changes will be lost when you close the app.')},0)}return false}}
+function save(){S.sample=false;S.updated=Date.now();DB.trips[S.tid]=S;DB.cur=S.tid;var ok=persist();if(S.cid)schedPush(S);return ok}
+function persist(){try{localStorage.setItem(KEY2,JSON.stringify(DB));return true}catch(e){var nw=Date.now();if(!save.w||nw-save.w>20000){save.w=nw;setTimeout(function(){toast('Could not save on this phone. Leave private browsing or free up space, or your changes will be lost when you close the app.')},0)}return false}}
 function addTrip(t){t.tid=t.tid||uid();DB.trips[t.tid]=t;DB.cur=t.tid;S=t}
 function resetUi(){draft=null;planDraft=null;planOpen=false;filterCat='';filterPerson='';armed='';var hb=$('#hEdit');if(hb){hb.hidden=true}var hbt=$('#hEditBtn');if(hbt)hbt.textContent='Edit trip details'}
 var tab='exp',filterCat='',filterPerson='',draft=null,planDraft=null,planOpen=false,armed='';
@@ -385,8 +390,8 @@ function renderHead(){
   $('#hTotal').textContent=money(total());
   $('#hPer').textContent=S.members.length?money(Math.round(total()/S.members.length))+' per person on average':'Add travellers to begin';
   var nav=$('#tabs'),nb=nav.querySelectorAll?nav.querySelectorAll('button'):[];
-  if(nb.length===TABS.length){for(var q=0;q<nb.length;q++)nb[q].setAttribute('aria-selected',String(nb[q].getAttribute('data-tab')===tab))}
-  else nav.innerHTML=TABS.map(function(t){return '<button role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+t[1]+'</button>'}).join('');
+  if(nb.length===TABS.length){for(var q=0;q<nb.length;q++){nb[q].setAttribute('aria-selected',String(nb[q].getAttribute('data-tab')===tab));if(nb[q].getAttribute('data-tab')==='team')nb[q].textContent=tabLabel(TABS[q])}}
+  else nav.innerHTML=TABS.map(function(t){return '<button role="tab" aria-selected="'+(tab===t[0])+'" data-tab="'+t[0]+'">'+tabLabel(t)+'</button>'}).join('');
   applyTheme();
 }
 function sampleBanner(){
@@ -493,7 +498,7 @@ function renderExp(){
     list.forEach(function(e){
       if(e.date!==last){h+='<div class="day">'+fdate(e.date,{weekday:'short',day:'numeric',month:'short'})+'</div>';last=e.date}
       var n=Object.keys(e.shares).length;
-      h+='<div class="item exp" style="--c:'+(CATCOL[e.cat]||'#7b8794')+'"><div class="l"><b>'+esc(e.desc)+'</b><span class="note">'+avatar(e.payer)+esc(name(e.payer))+' paid · '+(n===S.members.length?'everyone':n+' people')+(e.type==='items'?' \u00B7 item-wise':'')+' · '+catTag(e.cat)+'</span></div>';
+      h+='<div class="item exp" style="--c:'+(CATCOL[e.cat]||'#7b8794')+'"><div class="l"><b>'+esc(e.desc)+'</b><span class="note">'+avatar(e.payer)+esc(name(e.payer))+' paid · '+(n===S.members.length?'everyone':n+' people')+(e.type==='items'?' \u00B7 item-wise':'')+' · '+catTag(e.cat)+byLine(e)+'</span></div>';
       h+='<div class="r"><b class="num">'+money(e.amt)+'</b>'+(filterPerson?'<span class="note num">'+(filterPerson in e.shares?esc(name(filterPerson))+'\u2019s share '+money(e.shares[filterPerson]):'Not in this split')+(e.payer===filterPerson?' \u00B7 paid':'')+'</span>':'')+'<span class="row" style="gap:6px"><button class="btn alt sm" data-edit="'+e.id+'">Edit</button><button class="btn danger sm" data-del="'+e.id+'">'+(armed===e.id?'Sure?':'Delete')+'</button></span></div></div>';
     });h+='</div>'}
   return h+'</div>';
@@ -549,7 +554,7 @@ function renderPlan(){
     h+='<div class="day">Day '+i+(S.trip.start?' · '+fdate(addDays(S.trip.start,i-1),{weekday:'short',day:'numeric',month:'short'}):'')+'</div>';
     if(!items.length)h+='<div class="empty" style="padding:0">Free day. Nothing planned.</div>';
     h+='<div class="list">';
-    items.forEach(function(x){h+='<div class="item"><div class="l"><b>'+(x.time?'<span class="num">'+esc(x.time)+'</span> · ':'')+esc(x.title)+'</b><span class="note">'+esc(x.place)+(x.note?' · '+esc(x.note):'')+'</span></div><div class="r">'+(x.cost?'<b class="num">'+money(x.cost)+'</b>':'')+'<span class="row" style="gap:6px"><button class="btn alt sm" data-tolog="'+x.id+'">Log expense</button><button class="btn alt sm" data-editstop="'+x.id+'">Edit</button><button class="btn danger sm" data-delstop="'+x.id+'">'+(armed===x.id?'Sure?':'Delete')+'</button></span></div></div>'});
+    items.forEach(function(x){h+='<div class="item"><div class="l"><b>'+(x.time?'<span class="num">'+esc(x.time)+'</span> · ':'')+esc(x.title)+'</b><span class="note">'+esc(x.place)+(x.note?' · '+esc(x.note):'')+byLine(x)+'</span></div><div class="r">'+(x.cost?'<b class="num">'+money(x.cost)+'</b>':'')+'<span class="row" style="gap:6px"><button class="btn alt sm" data-tolog="'+x.id+'">Log expense</button><button class="btn alt sm" data-editstop="'+x.id+'">Edit</button><button class="btn danger sm" data-delstop="'+x.id+'">'+(armed===x.id?'Sure?':'Delete')+'</button></span></div></div>'});
     h+='</div>';
   }
   return h+'</div>';
@@ -593,7 +598,7 @@ function tripsCard(){
   var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
   var h='<div class="card"><h2>Your trips</h2><div class="note">Every trip you create is kept here. Starting a new trip never removes an older one.</div>'+statTiles()+'<div class="list">';
   ids.forEach(function(id){var t=DB.trips[id],tot=t.expenses.reduce(function(a,e){return a+e.amt},0),cur=id===S.tid;
-    h+='<div class="item">'+thumbHtml(t)+'<div class="l"><b><span data-tt="'+id+'">'+esc(t.trip.name||'Untitled trip')+'</span>'+(cur?' <span class="tag">Open now</span>':'')+'</b><span class="note">'+pl(t.members.length,'person','people')+' · '+t.expenses.length+' expenses</span></div><div class="r"><b class="num">'+money(tot)+'</b>'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'</div></div>'});
+    h+='<div class="item">'+thumbHtml(t)+'<div class="l"><b><span data-tt="'+id+'">'+esc(t.trip.name||'Untitled trip')+'</span>'+(cur?' <span class="tag">Open now</span>':'')+(t.cid?' <span class="tag">Shared</span>':'')+'</b><span class="note">'+pl(t.members.length,'person','people')+' · '+t.expenses.length+' expenses</span></div><div class="r"><b class="num">'+money(tot)+'</b>'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'</div></div>'});
   h+='</div><label class="f">Backup of all trips (copy and keep it safe)<textarea id="ball" readonly rows="3">'+esc(JSON.stringify({yaatraAll:1,trips:DB.trips}))+'</textarea></label><div class="row"><button class="btn alt" data-act="copyall">Copy backup</button><button class="btn alt" data-act="selall">Select all</button></div><div class="note">To restore, paste this backup into the paste box on My trips and tap Add trip. All trips come back.</div></div>';
   return h;
 }
@@ -603,7 +608,7 @@ function isIOS(){try{return /iPhone|iPad|iPod/.test(navigator.userAgent)}catch(e
 function storageWorks(){try{localStorage.setItem('yaatra-check','1');var ok=localStorage.getItem('yaatra-check')==='1';localStorage.removeItem('yaatra-check');return ok}catch(e){return false}}
 function modeBanner(){return (IS_PWA&&isIOS()&&!isStandalone())?'<div class="banner"><span>You are in a browser tab. Trips saved here are separate from the Home Screen app. Tap Share, then Add to Home Screen, and always open the app from its icon.</span></div>':''}
 function storageNote(){var kb=0;try{kb=Math.round(JSON.stringify(DB).length/1024)}catch(e){}
-  return '<div class="note">App version 9 · '+(isStandalone()?'Home screen app':'Browser tab')+' · '+pl(Object.keys(DB.trips).length,'trip','trips')+' saved on this phone ('+kb+' KB) · Saving '+(storageWorks()?'works':'is blocked')+'</div>'}
+  return '<div class="note">App version 10 · '+(isStandalone()?'Home screen app':'Browser tab')+' · '+pl(Object.keys(DB.trips).length,'trip','trips')+' saved on this phone ('+kb+' KB) · Saving '+(storageWorks()?'works':'is blocked')+'</div>'}
 function renderTrips(){
   var h=sampleBanner()+modeBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
   var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
@@ -611,8 +616,8 @@ function renderTrips(){
   ids.forEach(function(id){
     var t=DB.trips[id],tot=t.expenses.reduce(function(a,e){return a+e.amt},0),cur=id===S.tid;
     var when=t.trip.start?fdate(t.trip.start,{day:'numeric',month:'short',year:'numeric'})+(t.trip.end?' to '+fdate(t.trip.end,{day:'numeric',month:'short',year:'numeric'}):''):'No dates';
-    h+='<div class="item">'+thumbHtml(t)+'<div class="l"><b><span data-tt="'+id+'">'+esc(t.trip.name||'Untitled trip')+'</span>'+(cur?' <span class="tag">Open now</span>':'')+'</b><span class="note">'+esc(when)+' · '+pl(t.members.length,'person','people')+' · '+pl(t.expenses.length,'expense','expenses')+(t.trip.dest?' · '+esc(t.trip.dest):'')+'</span></div>';
-    h+='<div class="r"><b class="num">'+money(tot)+'</b><span class="row" style="gap:6px">'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+'<button class="btn danger sm" data-deltrip="'+id+'">'+(armed===id?'Sure?':'Delete')+'</button></span></div></div>';
+    h+='<div class="item">'+thumbHtml(t)+'<div class="l"><b><span data-tt="'+id+'">'+esc(t.trip.name||'Untitled trip')+'</span>'+(cur?' <span class="tag">Open now</span>':'')+(t.cid?' <span class="tag">Shared</span>':'')+'</b><span class="note">'+esc(when)+' · '+pl(t.members.length,'person','people')+' · '+pl(t.expenses.length,'expense','expenses')+(t.trip.dest?' · '+esc(t.trip.dest):'')+'</span></div>';
+    h+='<div class="r"><b class="num">'+money(tot)+'</b><span class="row" style="gap:6px">'+(cur?'':'<button class="btn alt sm" data-opentrip="'+id+'">Open</button>')+(t.cid?'':'<button class="btn danger sm" data-deltrip="'+id+'">'+(armed===id?'Sure?':'Delete')+'</button>')+'</span></div></div>';
   });
   h+='</div></div>';
   h+='<div class="card"><h2>Move a trip to another phone or browser</h2><p class="note">Step 1: on the device that has the trip, open it and tap Copy trip code. Step 2: on the new device, paste the code below and tap Add trip. The trip then appears in the list above.</p><label class="f">Code for the open trip (\u201C'+esc(S.trip.name||'trip')+'\u201D)<textarea id="bk2" readonly rows="3">'+esc(JSON.stringify(S))+'</textarea></label><div class="row"><button class="btn alt" data-act="copybk">Copy code</button><button class="btn alt" data-act="selbk">Select all</button></div><label class="f">Paste a trip code here<textarea id="rs" placeholder="Paste the code you copied"></textarea></label><div class="row"><button class="btn" data-act="restore">Add trip</button></div>'+storageNote()+'</div>';
@@ -627,7 +632,7 @@ function renderTrip(){
   S.members.forEach(function(m){var used=S.expenses.some(function(e){return e.payer===m.id||m.id in e.shares})||S.settlements.some(function(s){return s.from===m.id||s.to===m.id});
     h+='<div class="item"><b>'+esc(m.name)+'</b>'+(used?'<span class="note">Has expenses, cannot be removed</span>':'<button class="btn danger sm" data-delmember="'+m.id+'">Remove</button>')+'</div>'});
   h+='</div></div>';
-  h+='<div class="card"><h2>Share with friends</h2><p class="note">Your data stays in this browser. To work on the same trip from another phone, copy this code and paste it there under Restore. Restoring adds the trip to My trips, or updates it if that phone already has it. Repeat after big changes.</p><textarea id="bk" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn" data-act="copybk">Copy code</button></div>';
+  h+='<div class="card"><h2>Copy trip code (backup)</h2><p class="note">For live sharing with friends use the Team tab. This code is a plain copy: your data stays in this browser. To work on the same trip from another phone, copy this code and paste it there under Restore. Restoring adds the trip to My trips, or updates it if that phone already has it. Repeat after big changes.</p><textarea id="bk" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn" data-act="copybk">Copy code</button></div>';
   h+='<label class="f">Restore from a code<textarea id="rs" placeholder="Paste a trip code here"></textarea></label><div class="row"><button class="btn alt" data-act="restore">Restore trip</button></div></div>';
   h+='<div class="card"><h2>Start another trip</h2><p class="note">This trip stays saved under My trips, so you can review or update it later.</p><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div></div>';
   return h;
@@ -635,8 +640,8 @@ function renderTrip(){
 
 function render(){
   renderHead();
-  var f={exp:renderExp,bal:renderBal,plan:renderPlan,bud:renderBud,pack:renderPack,trips:renderTrips,trip:renderTrip}[tab];
-  $('#view').innerHTML=f();
+  var f={exp:renderExp,bal:renderBal,plan:renderPlan,bud:renderBud,pack:renderPack,team:renderTeam,trips:renderTrips,trip:renderTrip}[tab];
+  pendingRender=false;$('#view').innerHTML=f();
   if(tab==='exp')refreshCheck();
 }
 function commit(){save();render()}
@@ -699,7 +704,7 @@ document.addEventListener('click',function(ev){
   else if(a==='selall'){var ba=$('#ball');if(ba){ba.focus();ba.select();toast('Backup selected. Now copy it (long-press on a phone).')}}
   else if(a==='rmcover'){delete S.trip.cover;delete S.trip.coverBanner;save();render();refreshHeadEdit();toast('Photo removed.')}
   else if(a==='copybk')openCopy(JSON.stringify(S),'Trip code copied.');
-  else if(a==='restore'){try{var o=JSON.parse($('#rs').value);if(o&&o.yaatraAll&&o.trips){var added=0;Object.keys(o.trips).forEach(function(k){var t=o.trips[k];if(t&&t.trip&&Array.isArray(t.members)&&Array.isArray(t.expenses)){t.tid=t.tid||k;t.settlements=t.settlements||[];t.itinerary=t.itinerary||[];t.packing=t.packing||[];t.sample=false;DB.trips[t.tid]=t;added++}});if(!added)throw 0;resetUi();commit();toast(added+(added===1?' trip':' trips')+' restored.');return}if(!o||!o.trip||!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;o.settlements=o.settlements||[];o.itinerary=o.itinerary||[];o.packing=o.packing||[];o.tid=o.tid||uid();var had=!!DB.trips[o.tid];if(S.sample)delete DB.trips[S.tid];S=o;DB.cur=o.tid;DB.trips[o.tid]=o;resetUi();commit();toast(had?'Trip updated from the code.':'Trip added to My trips.')}catch(e){toast('That code does not look right. Copy the full code and try again.')}}
+  else if(a==='restore'){try{var o=JSON.parse($('#rs').value);if(o&&o.yaatraAll&&o.trips){var added=0;Object.keys(o.trips).forEach(function(k){var t=o.trips[k];if(t&&t.trip&&Array.isArray(t.members)&&Array.isArray(t.expenses)){t.tid=t.tid||k;delete t.cid;delete t.cloud;if(DB.trips[t.tid]&&DB.trips[t.tid].cid)t.tid=uid();t.settlements=t.settlements||[];t.itinerary=t.itinerary||[];t.packing=t.packing||[];t.sample=false;DB.trips[t.tid]=t;added++}});if(!added)throw 0;resetUi();commit();toast(added+(added===1?' trip':' trips')+' restored.');return}if(!o||!o.trip||!Array.isArray(o.members)||!Array.isArray(o.expenses))throw 0;o.settlements=o.settlements||[];o.itinerary=o.itinerary||[];o.packing=o.packing||[];o.tid=o.tid||uid();delete o.cid;delete o.cloud;if(DB.trips[o.tid]&&DB.trips[o.tid].cid)o.tid=uid();var had=!!DB.trips[o.tid];if(S.sample)delete DB.trips[S.tid];S=o;DB.cur=o.tid;DB.trips[o.tid]=o;resetUi();commit();toast(had?'Trip updated from the code.':'Trip added to My trips.')}catch(e){toast('That code does not look right. Copy the full code and try again.')}}
   else if(a==='newtrip'){var wasSample=S.sample;if(wasSample)delete DB.trips[S.tid];addTrip(blank());resetUi();tab='exp';commit();toast(wasSample?'New trip ready. Type your friends\u2019 names.':'New trip started. The last one is saved under My trips.');var mn=$('#mNew');if(mn)mn.focus()}
 });
 document.addEventListener('input',function(ev){
@@ -735,6 +740,186 @@ document.addEventListener('change',function(ev){
 });
 document.addEventListener('keydown',function(ev){
   if(ev.key==='Enter'){if(ev.target.id==='packNew'){ev.preventDefault();document.querySelector('[data-act=addpack]').click()}if(ev.target.id==='mNew'){ev.preventDefault();document.querySelector('[data-act=addmember]').click()}}
+});
+
+/* ---------- shared trips (cloud) ---------- */
+var CU=null,REQS={},JOINS=[],CBASE={},pushT={},pendingRender=false,busy=false,reqSeen={};
+try{JOINS=JSON.parse(localStorage.getItem('yaatra.joins')||'[]')}catch(e){JOINS=[]}
+function saveJoins(){try{localStorage.setItem('yaatra.joins',JSON.stringify(JOINS))}catch(e){}}
+function cl(){return window.YCloud&&window.YCloud.enabled?window.YCloud:null}
+var COLS=[['members','people'],['expenses','expenses'],['settlements','settlements'],['itinerary','itinerary'],['packing','packing']];
+function snapOf(t){var o={trip:JSON.stringify(t.trip||{})};COLS.forEach(function(c){var m={};(t[c[0]]||[]).forEach(function(it){m[it.id]=JSON.stringify(it)});o[c[1]]=m});return o}
+function emptySnap(){return{trip:'',people:{},expenses:{},settlements:{},itinerary:{},packing:{}}}
+function ordFix(t){COLS.forEach(function(c){var a=t[c[0]],mx=-1;a.forEach(function(it){if(typeof it._o==='number'&&it._o>mx)mx=it._o});a.forEach(function(it){if(typeof it._o!=='number')it._o=++mx})})}
+function stampAll(t){
+  var base=CBASE[t.cid]||emptySnap(),now=Date.now();
+  COLS.forEach(function(c){t[c[0]].forEach(function(it){
+    var b=base[c[1]][it.id];
+    if(b){var bj=JSON.parse(b);
+      if(typeof it._o!=='number'&&typeof bj._o==='number')it._o=bj._o;
+      if(!it.by&&bj.by){it.by=bj.by;it.byName=bj.byName;it.at=bj.at}
+      if(!it.editedBy&&bj.editedBy){it.editedBy=bj.editedBy;it.editedByName=bj.editedByName;it.editedAt=bj.editedAt}
+      if(JSON.stringify(it)!==b){it.editedBy=CU.uid;it.editedByName=CU.name;it.editedAt=now}
+    }
+  })});
+  ordFix(t);
+  COLS.forEach(function(c){t[c[0]].forEach(function(it){if(!base[c[1]][it.id]&&!it.by){it.by=CU.uid;it.byName=CU.name;it.at=now}})});
+}
+function diffOf(t,stamp){
+  if(stamp&&CU)stampAll(t);
+  var base=CBASE[t.cid]||emptySnap(),cur=snapOf(t),patch={},n=0;
+  if(cur.trip!==base.trip){patch.trip=JSON.parse(cur.trip);n++}
+  COLS.forEach(function(c){var k=c[1];
+    Object.keys(cur[k]).forEach(function(id){if(cur[k][id]!==base[k][id]){patch[k+'.'+id]=JSON.parse(cur[k][id]);n++}});
+    Object.keys(base[k]).forEach(function(id){if(!(id in cur[k])){patch[k+'.'+id]={__del:1};n++}})});
+  return{n:n,patch:patch};
+}
+function syncErr(t,e){
+  var c=e&&e.code||'';
+  if(c==='permission-denied'){if(t.cloud)t.cloud.lost=true;persist();toast('You no longer have access to this shared trip. Ask the admin.');uiRefresh()}
+  else toast('Could not upload your last change. It will retry when you are online.');
+}
+function pushNow(t){
+  var Y=cl();if(!Y||!CU||!t||!t.cid||(t.cloud&&t.cloud.lost))return false;
+  clearTimeout(pushT[t.cid]);delete pushT[t.cid];
+  var d=diffOf(t,true);if(!d.n)return false;
+  CBASE[t.cid]=snapOf(t);persist();
+  Y.push(t.cid,d.patch).catch(function(e){syncErr(t,e)});
+  return true;
+}
+function schedPush(t){if(!cl()||!CU||!t.cid)return;clearTimeout(pushT[t.cid]);pushT[t.cid]=setTimeout(function(){pushNow(t)},400)}
+function flushAll(){Object.keys(DB.trips).forEach(function(k){var t=DB.trips[k];if(t.cid)pushNow(t)})}
+function tidOfCid(cid){for(var k in DB.trips)if(DB.trips[k].cid===cid)return k;return null}
+function toArr(m){return Object.keys(m||{}).map(function(k){return m[k]}).sort(function(a,b){return ((a._o||0)-(b._o||0))||(a.id<b.id?-1:1)})}
+function typing(){var a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.readOnly}
+function uiRefresh(){renderHead();if(typing()){pendingRender=true}else render()}
+document.addEventListener('focusout',function(){if(pendingRender)setTimeout(function(){if(pendingRender&&!typing())render()},1500)});
+function applyRemote(cid,data){
+  var tid=tidOfCid(cid),t=tid?DB.trips[tid]:null;
+  if(t&&CBASE[cid]&&diffOf(t,false).n){pushNow(t);return}
+  var isNew=!t;
+  if(!t)t={tid:cid,sample:false,cid:cid,trip:{},members:[],expenses:[],settlements:[],itinerary:[],packing:[]};
+  t.trip=data.trip||{};t.members=toArr(data.people);t.expenses=toArr(data.expenses);t.settlements=toArr(data.settlements);t.itinerary=toArr(data.itinerary);t.packing=toArr(data.packing);
+  t.cloud={admin:data.adminUid,code:data.code||'',accounts:data.accounts||{},lost:false};
+  t.updated=data.updatedAt||t.updated||Date.now();
+  CBASE[cid]=snapOf(t);
+  if(isNew){DB.trips[t.tid]=t;
+    var had=JOINS.length;JOINS=JOINS.filter(function(j){return j.tripId!==cid});if(JOINS.length!==had){saveJoins();S=t;DB.cur=t.tid;resetUi();tab='exp';toast('You joined “'+(t.trip.name||'the trip')+'”.')}}
+  persist();
+  if(S===t||isNew||tab==='team'||tab==='trips')uiRefresh();
+}
+function onTrips(ev){
+  var Y=cl(),seen={};
+  ev.docs.forEach(function(d){seen[d.id]=1;applyRemote(d.id,d.data);if(d.data.adminUid===CU.uid)Y.watchRequests(d.id)});
+  if(!ev.fromCache){Object.keys(DB.trips).forEach(function(k){var t=DB.trips[k];if(t.cid&&!seen[t.cid]&&t.cloud&&!t.cloud.lost){t.cloud.lost=true;persist();uiRefresh()}})}
+}
+function reqCount(){var n=0;Object.keys(REQS).forEach(function(c){var t=DB.trips[tidOfCid(c)||''];if(t&&t.cloud&&CU&&t.cloud.admin===CU.uid)n+=REQS[c].length});return n}
+function tabLabel(t){return t[0]==='team'&&reqCount()?'Team ('+reqCount()+')':t[1]}
+function onRequests(ev){
+  REQS[ev.cid]=ev.list;
+  var t=DB.trips[tidOfCid(ev.cid)||''];
+  ev.list.forEach(function(r){var key=ev.cid+r.uid;if(!reqSeen[key]){reqSeen[key]=1;if(t)toast(r.name+' wants to join “'+(t.trip.name||'your trip')+'”. Open the Team tab.')}});
+  uiRefresh();
+}
+function attachCloud(){
+  var Y=cl();if(!Y||attachCloud.done)return;attachCloud.done=true;
+  Object.keys(DB.trips).forEach(function(k){var t=DB.trips[k];if(t.cid)CBASE[t.cid]=snapOf(t)});
+  Y.on('auth',function(u){CU=u;if(!u){REQS={}}else{flushAll()}uiRefresh()});
+  Y.on('trips',onTrips);Y.on('requests',onRequests);
+  Y.on('error',function(e){if(e&&e.code==='permission-denied')return;if(!navigator.onLine)return});
+  if(Y.user){CU=Y.user}
+  uiRefresh();
+}
+window.addEventListener('ycloud',attachCloud);if(window.YCloud)attachCloud();
+window.addEventListener('pagehide',flushAll);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flushAll()});
+window.addEventListener('online',function(){if(tab==='team')uiRefresh()});window.addEventListener('offline',function(){if(tab==='team')uiRefresh()});
+function byLine(it){if(!S.cid||!it||!it.byName)return '';return ' · Added by '+esc(it.byName)+(it.editedByName&&it.editedBy!==it.by?' · edited by '+esc(it.editedByName):'')}
+function errMsg(e){
+  var c=String(e&&e.code||'');
+  var m={'auth/email-already-in-use':'That email already has an account. Tap Sign in.','auth/invalid-credential':'Email or password is wrong.','auth/wrong-password':'Email or password is wrong.','auth/user-not-found':'Email or password is wrong.','auth/invalid-email':'That email does not look right.','auth/weak-password':'Use a password with at least 6 characters.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet. Try again when you are online.','permission-denied':'Not allowed. Check the code, or ask the admin.','unavailable':'No internet right now. Try again when you are online.','auth/operation-not-allowed':'Email sign-in is not switched on in Firebase yet (README, Part B, step 3).'};
+  return m[c]||('Something went wrong'+(c?' ('+c+')':'')+'. Try again.');
+}
+function shareText(t){return 'Join my trip “'+(t.trip.name||'Trip')+'” on Yaatra Split.\nOpen: '+location.href.split('#')[0].split('?')[0]+'\nSign in, then Team tab, then enter this code: '+window.YCloud.fmtCode(t.cloud.code)+'\nI will approve you after you ask to join.'}
+function renderTeam(){
+  var Y=cl(),h=modeBanner();
+  if(!Y){
+    var wait=!!window.YAATRA_FIREBASE;
+    return h+'<div class="card"><h2>Share trips with friends</h2><p class="note">'+(wait?'Sharing is loading, or you are offline. Open this tab again in a moment.':'Live sharing is not switched on yet. Whoever hosts this app needs to do the free one-time Firebase setup (README, Part B). Until then every trip stays on this phone only. You can still copy a trip to another phone with a trip code under My trips.')+'</p></div>';
+  }
+  var t=S,cloud=t.cid&&t.cloud;
+  h+='<div class="card">';
+  if(!CU){
+    h+='<h2>Sign in to share</h2><p class="note">Make a free account once. Your name is shown next to every expense you add, so everyone knows who added what.</p><div class="grid"><label class="f">Your name (only when creating)<input id="cuName" autocomplete="name" placeholder="For example: Rohan"></label><label class="f">Email<input id="cuEmail" type="email" autocomplete="email" inputmode="email"></label><label class="f">Password (6 or more characters)<input id="cuPass" type="password" autocomplete="current-password"></label></div><div class="row"><button class="btn" data-cact="signup">Create account</button><button class="btn alt" data-cact="signin">Sign in</button><button class="btn alt sm" data-cact="reset">Forgot password</button></div></div>';
+    if(cloud)h+='<div class="card"><div class="banner"><span>“'+esc(t.trip.name)+'” is a shared trip. Sign in to sync it with your friends.</span></div></div>';
+    return h;
+  }
+  h+='<div class="row sp"><div><h2>Signed in as '+esc(CU.name)+'</h2><span class="note">'+esc(CU.email)+'</span><br><span class="sync'+(navigator.onLine===false?' off':'')+'"><i></i>'+(navigator.onLine===false?'Offline. Changes upload when you are back online.':'Online. Shared trips update live.')+'</span></div><button class="btn alt sm" data-cact="signout">Sign out</button></div></div>';
+  h+='<div class="card">';
+  if(!t.cid){
+    h+='<h2>Share “'+esc(t.trip.name||'this trip')+'”</h2><p class="note">This puts a shared copy of the trip online. You become its admin. Friends can only see it after they enter your code and you approve them. Everything stays in My trips on this phone too.</p><div class="row"><button class="btn" data-cact="share">Share this trip</button></div>';
+  }else if(cloud.lost){
+    h+='<h2>“'+esc(t.trip.name)+'” is shared</h2><div class="banner"><span>You no longer have access to this shared trip, so changes here are not synced. Ask the admin to approve you again.</span></div>';
+  }else{
+    var admin=cloud.admin===CU.uid,acc=cloud.accounts||{},ids=Object.keys(acc);
+    h+='<h2>“'+esc(t.trip.name)+'” is shared</h2><p class="note">'+(admin?'You are the admin. Only you can approve people or remove them.':'You are a member. Everything you add shows your name.')+'</p>';
+    if(admin){
+      h+=cloud.code?'<div class="codebox">'+esc(Y.fmtCode(cloud.code))+'</div><div class="row" style="margin-top:8px"><button class="btn" data-cact="sharecode">Copy invite message</button><button class="btn alt sm" data-cact="newcode">'+(armed==='nc'?'Sure? Old code stops':'New code')+'</button><button class="btn alt sm" data-cact="offcode">'+(armed==='off'?'Sure?':'Turn code off')+'</button></div><p class="note">Send the invite to your friends. They sign in, enter the code, and you approve them below.</p>':'<div class="empty">The code is off, so nobody can ask to join.</div><div class="row"><button class="btn" data-cact="newcode">Make a new code</button></div>';
+      var rq=REQS[t.cid]||[];
+      h+='<h3 style="margin:14px 0 6px">Waiting for your approval</h3>';
+      if(!rq.length)h+='<div class="empty">No one is waiting.</div>';
+      else{h+='<div class="list">';rq.forEach(function(r){h+='<div class="item"><div class="l"><b>'+esc(r.name)+'</b><span class="note">Wants to join this trip</span></div><div class="r"><span class="row" style="gap:6px"><button class="btn sm" data-cact="approve" data-uid="'+esc(r.uid)+'" data-nm="'+esc(r.name)+'">Approve</button><button class="btn danger sm" data-cact="reject" data-uid="'+esc(r.uid)+'">Reject</button></span></div></div>'});h+='</div>'}
+    }
+    h+='<h3 style="margin:14px 0 6px">People with access ('+ids.length+')</h3><div class="list">';
+    ids.forEach(function(u){var a=acc[u];h+='<div class="item"><div class="l"><b>'+esc(a.name)+(u===CU.uid?' (you)':'')+'</b><span class="note">'+(a.role==='admin'?'Admin':'Member')+'</span></div>'+(admin&&u!==CU.uid?'<button class="btn danger sm" data-cact="remove" data-uid="'+esc(u)+'">'+(armed==='rm'+u?'Sure?':'Remove')+'</button>':'')+'</div>'});
+    h+='</div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2>Join a friend’s trip</h2><p class="note">Enter the code your friend sent. The admin must approve you before you can see anything.</p><div class="row"><input id="jCode" placeholder="ABCD-EFGH" autocapitalize="characters" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn" data-cact="join">Ask to join</button></div>';
+  if(JOINS.length){h+='<h3 style="margin:14px 0 6px">Your requests</h3><div class="list">';JOINS.forEach(function(j){h+='<div class="item"><div class="l"><b>Code '+esc(Y.fmtCode(j.code))+'</b><span class="note">Waiting for the admin to approve. The trip appears here by itself.</span></div><button class="btn alt sm" data-cact="cancelreq" data-trip="'+esc(j.tripId)+'">Cancel</button></div>'});h+='</div>'}
+  h+='</div>';
+  return h;
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-cact]');if(!el)return;
+  var a=el.getAttribute('data-cact'),u=el.getAttribute('data-uid'),Y=cl();if(!Y)return;
+  var val=function(id){var x=$('#'+id);return x?x.value.trim():''};
+  if(busy)return;
+  var run=function(fn){busy=true;var rel=function(){busy=false};setTimeout(rel,6000);Promise.resolve().then(fn).catch(function(e){toast(errMsg(e))}).then(rel)};
+  var t=S;
+  if(a==='signup')run(function(){var n=val('cuName'),e=val('cuEmail'),p=$('#cuPass').value;if(!n){toast('Type your name first.');return}if(!e||p.length<6){toast('Enter your email and a password of 6 or more characters.');return}return Y.signUp(n,e,p).then(function(){toast('Account created. You are signed in.')})});
+  else if(a==='signin')run(function(){var e=val('cuEmail'),p=$('#cuPass').value;if(!e||!p){toast('Enter your email and password.');return}return Y.signIn(e,p).then(function(){toast('Signed in.')})});
+  else if(a==='reset')run(function(){var e=val('cuEmail');if(!e){toast('Type your email above first.');return}return Y.reset(e).then(function(){toast('Password reset email sent. Check your inbox and spam.')})});
+  else if(a==='signout')run(function(){flushAll();return Y.signOut()});
+  else if(a==='share')run(function(){
+    if(t.cid)return;
+    t.cid=Y.newId();
+    var d=diffOf(t,true),mk=function(k){var o={};t[k].forEach(function(it){o[it.id]=JSON.parse(JSON.stringify(it))});return o};
+    var doc={adminUid:CU.uid,memberUids:[CU.uid],accounts:{},code:'',updatedAt:Date.now(),updatedBy:CU.uid,trip:JSON.parse(JSON.stringify(t.trip)),people:mk('members'),expenses:mk('expenses'),settlements:mk('settlements'),itinerary:mk('itinerary'),packing:mk('packing')};
+    doc.accounts[CU.uid]={name:CU.name,role:'admin'};
+    var cid=t.cid;
+    return Y.createTrip(cid,doc).then(function(){
+      CBASE[cid]=snapOf(t);t.cloud={admin:CU.uid,code:'',accounts:doc.accounts,lost:false};persist();
+      return Y.newCode(cid,'')}).then(function(code){t.cloud.code=code;persist();uiRefresh();toast('Trip shared. Send the code to your friends.')})
+    .catch(function(e){if(!t.cloud){delete t.cid;delete CBASE[cid];persist()}throw e});
+  });
+  else if(a==='sharecode'){if(t.cloud)openCopy(shareText(t),'Invite message copied. Paste it in your group chat.')}
+  else if(a==='newcode'){if(t.cloud&&t.cloud.code&&armed!=='nc'){arm('nc');return}armed='';run(function(){var old=t.cloud.code;return Y.newCode(t.cid,old).then(function(c){t.cloud.code=c;persist();uiRefresh();toast('New code ready.')})})}
+  else if(a==='offcode'){if(armed!=='off'){arm('off');return}armed='';run(function(){var old=t.cloud.code;return Y.offCode(t.cid,old).then(function(){t.cloud.code='';persist();uiRefresh();toast('Code turned off.')})})}
+  else if(a==='approve')run(function(){return Y.approve(t.cid,u,el.getAttribute('data-nm')||'Traveller').then(function(){toast('Approved.')})});
+  else if(a==='reject')run(function(){return Y.reject(t.cid,u).then(function(){toast('Request rejected.')})});
+  else if(a==='remove'){if(armed!=='rm'+u){arm('rm'+u);return}armed='';run(function(){return Y.removeMember(t.cid,u).then(function(){toast('Removed. They can no longer see this trip.')})})}
+  else if(a==='join')run(function(){
+    var code=Y.cleanCode(val('jCode'));if(code.length!==8){toast('The code has 8 letters and numbers.');return}
+    return Y.lookupCode(code).then(function(r){
+      if(!r){toast('No trip found for that code. Check it with your friend.');return}
+      if(tidOfCid(r.tripId)){toast('You already have this trip.');return}
+      return Y.myRequest(r.tripId).then(function(has){return has?null:Y.requestJoin(r.tripId)}).then(function(){
+        if(!JOINS.some(function(j){return j.tripId===r.tripId})){JOINS.push({tripId:r.tripId,code:code,at:Date.now()});saveJoins()}
+        uiRefresh();toast('Request sent. The admin must approve you.')});
+    });
+  });
+  else if(a==='cancelreq')run(function(){var id=el.getAttribute('data-trip');return Y.cancelRequest(id).catch(function(){}).then(function(){JOINS=JOINS.filter(function(j){return j.tripId!==id});saveJoins();uiRefresh()})});
 });
 render();
 })();

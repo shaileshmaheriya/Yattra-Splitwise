@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // One document per shared trip. Only people listed in memberUids can read it.
+    match /trips/{tripId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid];
+      // Members may change trip data only. The admin may change anything (members, code).
+      allow update: if signedIn() && request.auth.uid in resource.data.memberUids
+        && ( resource.data.adminUid == request.auth.uid
+             || request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['trip','people','expenses','settlements','itinerary','packing','updatedAt','updatedBy']) );
+      allow delete: if signedIn() && resource.data.adminUid == request.auth.uid;
+
+      // Join requests: a person asks, only the admin can approve (by adding them to memberUids).
+      match /requests/{uid} {
+        allow create: if signedIn() && uid == request.auth.uid
+          && request.resource.data.uid == uid
+          && exists(/databases/$(database)/documents/trips/$(tripId));
+        allow read, delete: if signedIn() && ( uid == request.auth.uid
+          || get(/databases/$(database)/documents/trips/$(tripId)).data.adminUid == request.auth.uid );
+        allow update: if false;
+      }
+    }
+
+    // Share codes: you must know the exact code to look it up. Listing is not allowed.
+    match /joinCodes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.adminUid == request.auth.uid
+        && get(/databases/$(database)/documents/trips/$(request.resource.data.tripId)).data.adminUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.adminUid == request.auth.uid;
+      allow update: if false;
+    }
+  }
+}
