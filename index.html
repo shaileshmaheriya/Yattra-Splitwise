@@ -608,7 +608,7 @@ function isIOS(){try{return /iPhone|iPad|iPod/.test(navigator.userAgent)}catch(e
 function storageWorks(){try{localStorage.setItem('yaatra-check','1');var ok=localStorage.getItem('yaatra-check')==='1';localStorage.removeItem('yaatra-check');return ok}catch(e){return false}}
 function modeBanner(){return (IS_PWA&&isIOS()&&!isStandalone())?'<div class="banner"><span>You are in a browser tab. Trips saved here are separate from the Home Screen app. Tap Share, then Add to Home Screen, and always open the app from its icon.</span></div>':''}
 function storageNote(){var kb=0;try{kb=Math.round(JSON.stringify(DB).length/1024)}catch(e){}
-  return '<div class="note">App version 10 · '+(isStandalone()?'Home screen app':'Browser tab')+' · '+pl(Object.keys(DB.trips).length,'trip','trips')+' saved on this phone ('+kb+' KB) · Saving '+(storageWorks()?'works':'is blocked')+'</div>'}
+  return '<div class="note">App version 11 · '+(isStandalone()?'Home screen app':'Browser tab')+' · '+pl(Object.keys(DB.trips).length,'trip','trips')+' saved on this phone ('+kb+' KB) · Saving '+(storageWorks()?'works':'is blocked')+'</div>'}
 function renderTrips(){
   var h=sampleBanner()+modeBanner()+'<div class="card"><h2>Current trip title</h2><label class="f">Title<input id="tName" value="'+esc(S.trip.name)+'" placeholder="For example: Abu - DEC 2026"></label><div class="row"><button class="btn" data-act="newtrip">+ New trip</button></div><div class="note">Starting a new trip keeps this one saved in the list below.</div></div>';
   var ids=Object.keys(DB.trips).sort(function(a,b){return (DB.trips[b].updated||0)-(DB.trips[a].updated||0)});
@@ -859,7 +859,7 @@ function renderTeam(){
   if(!t.cid){
     h+='<h2>Share “'+esc(t.trip.name||'this trip')+'”</h2><p class="note">This puts a shared copy of the trip online. You become its admin. Friends can only see it after they enter your code and you approve them. Everything stays in My trips on this phone too.</p><div class="row"><button class="btn" data-cact="share">Share this trip</button></div>';
   }else if(cloud.lost){
-    h+='<h2>“'+esc(t.trip.name)+'” is shared</h2><div class="banner"><span>You no longer have access to this shared trip, so changes here are not synced. Ask the admin to approve you again.</span></div>';
+    h+='<h2>“'+esc(t.trip.name)+'” is shared</h2><div class="banner"><span>You no longer have access to this shared trip, so changes here are not synced. Ask the admin to approve you again. If the old account was deleted, or you signed in with a new account, you can share a fresh copy of this trip instead.</span></div><div class="row" style="margin-top:8px"><button class="btn" data-cact="reshare">Share a fresh copy under my account</button></div>';
   }else{
     var admin=cloud.admin===CU.uid,acc=cloud.accounts||{},ids=Object.keys(acc);
     h+='<h2>“'+esc(t.trip.name)+'” is shared</h2><p class="note">'+(admin?'You are the admin. Only you can approve people or remove them.':'You are a member. Everything you add shows your name.')+'</p>';
@@ -903,6 +903,7 @@ document.addEventListener('click',function(ev){
       return Y.newCode(cid,'')}).then(function(code){t.cloud.code=code;persist();uiRefresh();toast('Trip shared. Send the code to your friends.')})
     .catch(function(e){if(!t.cloud){delete t.cid;delete CBASE[cid];persist()}throw e});
   });
+  else if(a==='reshare'){if(t.cid&&t.cloud&&t.cloud.lost){delete CBASE[t.cid];delete t.cid;delete t.cloud;persist();uiRefresh();toast('Done. Now tap Share this trip.')}}
   else if(a==='sharecode'){if(t.cloud)openCopy(shareText(t),'Invite message copied. Paste it in your group chat.')}
   else if(a==='newcode'){if(t.cloud&&t.cloud.code&&armed!=='nc'){arm('nc');return}armed='';run(function(){var old=t.cloud.code;return Y.newCode(t.cid,old).then(function(c){t.cloud.code=c;persist();uiRefresh();toast('New code ready.')})})}
   else if(a==='offcode'){if(armed!=='off'){arm('off');return}armed='';run(function(){var old=t.cloud.code;return Y.offCode(t.cid,old).then(function(){t.cloud.code='';persist();uiRefresh();toast('Code turned off.')})})}

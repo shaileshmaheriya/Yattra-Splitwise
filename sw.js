@@ -1,5 +1,5 @@
 /* Yaatra Split service worker: works offline after the first visit. Bump VERSION to push an update. */
-var VERSION='yaatra-split-v10';
+var VERSION='yaatra-split-v11';
 var SHELL=['./','index.html','jspdf.umd.min.js','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png'];
 var FRESH=/\/(firebase-config|cloud)\.js$/;
 var SDK='https://www.gstatic.com/firebasejs/10.14.1/';
