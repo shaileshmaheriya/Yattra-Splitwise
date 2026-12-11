@@ -3,7 +3,7 @@
    and the app keeps working on this phone only. */
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,updateProfile,sendPasswordResetEmail,connectAuthEmulator} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,connectFirestoreEmulator,doc,collection,query,where,onSnapshot,setDoc,getDoc,updateDoc,deleteDoc,deleteField,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,connectFirestoreEmulator,doc,collection,query,where,onSnapshot,setDoc,getDoc,getDocs,updateDoc,deleteDoc,deleteField,arrayUnion,arrayRemove} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 const W=window,cfg=W.YAATRA_FIREBASE;
 const Y={enabled:false,loaded:true,user:null,error:'',_l:{}};
@@ -80,6 +80,11 @@ Y.newCode=async function(cid,old){
   return c;
 };
 Y.offCode=async function(cid,old){await updateDoc(doc(db,'trips',cid),{code:''});if(old){try{await deleteDoc(doc(db,'joinCodes',old))}catch(e){}}};
+Y.deleteTrip=async function(cid,code){
+  if(code){try{await deleteDoc(doc(db,'joinCodes',code))}catch(e){}}
+  try{const rs=await getDocs(collection(db,'trips',cid,'requests'));for(const d of rs.docs)await deleteDoc(d.ref)}catch(e){}
+  await deleteDoc(doc(db,'trips',cid));
+};
 Y.lookupCode=async function(code){const s=await getDoc(doc(db,'joinCodes',Y.cleanCode(code)));return s.exists()?s.data():null};
 Y.myRequest=async function(tripId){const s=await getDoc(doc(db,'trips',tripId,'requests',Y.user.uid));return s.exists()};
 Y.requestJoin=async function(tripId){await setDoc(doc(db,'trips',tripId,'requests',Y.user.uid),{uid:Y.user.uid,name:Y.user.name,at:Date.now()})};
